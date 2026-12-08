@@ -15,6 +15,7 @@ import {
   HardHat,
   Home,
   Heart,
+  LockKeyhole,
   MapPin,
   Menu,
   Package,
@@ -27,7 +28,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  ChangeEvent,
   FormEvent,
   ReactNode,
   useEffect,
@@ -42,7 +42,6 @@ import {
 import {
   Category,
   Expense,
-  FamilyMember,
   Material,
   Payment,
   ProjectState,
@@ -52,11 +51,12 @@ import {
 } from "@/lib/project-state";
 import {
   ConstructionJourney,
-  ConstructionGuide,
   WeeklyConstructionReport,
 } from "@/app/components/construction-journey";
-import { CloudAccess } from "@/app/components/cloud-access";
-import { CloudBackup } from "@/app/components/cloud-backup";
+import {
+  PublicSyncStatus,
+  usePublicProjectSync,
+} from "@/app/hooks/use-public-project-sync";
 import {
   ContactsModule,
   DocumentsModule,
@@ -83,12 +83,13 @@ type ModalAction =
   | "project"
   | null;
 
-const familyRelationLabels: Record<FamilyMember["relation"], TranslationKey> = {
-  self: "familyYou",
-  brother: "familyBrother",
-  sisterInLaw: "familySisterInLaw",
-  mother: "familyMother",
-  father: "familyFather",
+const publicSyncKeys: Record<PublicSyncStatus, TranslationKey> = {
+  connecting: "sharedSyncConnecting",
+  saving: "sharedSyncSaving",
+  synced: "sharedSyncComplete",
+  unconfigured: "sharedSyncUnavailable",
+  "setup-needed": "sharedSyncSetupNeeded",
+  error: "sharedSyncError",
 };
 
 const expenseCategories: Category[] = [
@@ -187,10 +188,26 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
-  const [familyPhotoBusy, setFamilyPhotoBusy] = useState(false);
 
   const language = data.language;
   const t = (key: TranslationKey) => translations[language][key];
+  const publicSyncStatus = usePublicProjectSync({
+    data,
+    enabled: ready,
+    setData,
+  });
+
+  const lockApp = async () => {
+    try {
+      const response = await fetch("/api/access/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error(`App lock returned HTTP ${response.status}.`);
+      }
+      window.location.replace("/unlock");
+    } catch (error) {
+      console.error("Could not lock SVAR.", error);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -214,8 +231,8 @@ export default function HomePage() {
             updates: parsed.updates ?? [],
             places: normalizePlaces(parsed.places),
             photos: parsed.photos ?? [],
-            familyMembers: parsed.familyMembers ?? initialState.familyMembers,
-            familyPhoto: parsed.familyPhoto ?? null,
+            familyMembers: [],
+            familyPhoto: null,
             contacts: parsed.contacts ?? [],
             documents: parsed.documents ?? [],
             cloudProjectId: parsed.cloudProjectId ?? null,
@@ -244,9 +261,12 @@ export default function HomePage() {
 
     if ("serviceWorker" in navigator) {
       if (process.env.NODE_ENV === "production") {
-        navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-          console.error("SVAR offline support could not be enabled.", error);
-        });
+        void navigator.serviceWorker
+          .register("/sw.js", { updateViaCache: "none" })
+          .then((registration) => registration.update())
+          .catch((error: unknown) => {
+            console.error("SVAR offline support could not be enabled.", error);
+          });
       } else {
         const wasControlledByServiceWorker =
           navigator.serviceWorker.controller !== null;
@@ -509,42 +529,6 @@ export default function HomePage() {
     }
   };
 
-  const saveFamilyPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setToast(t("photoTypeError"));
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setToast(t("photoSizeError"));
-      return;
-    }
-
-    setFamilyPhotoBusy(true);
-    try {
-      const photo = await resizeImage(file);
-      setData((current) => ({ ...current, familyPhoto: photo }));
-      setToast(t("familyPhotoSaved"));
-    } catch (error) {
-      console.error("Could not read the selected family photo.", error);
-      setToast(
-        error instanceof Error && error.message === "Resized image is too large."
-          ? t("photoResizeError")
-          : t("photoReadError"),
-      );
-    } finally {
-      setFamilyPhotoBusy(false);
-    }
-  };
-
-  const removeFamilyPhoto = () => {
-    if (!window.confirm(t("familyPhotoRemoveConfirm"))) return;
-    setData((current) => ({ ...current, familyPhoto: null }));
-    setToast(t("familyPhotoRemoved"));
-  };
-
   const changeTab = (next: MainTab) => {
     setTab(next);
   };
@@ -597,15 +581,6 @@ export default function HomePage() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="family-card">
-            <div className="family-icon">
-              <Users size={18} />
-            </div>
-            <div>
-              <strong>{t("familyManaged")}</strong>
-              <span>{projectDetails(data, t)}</span>
-            </div>
-          </div>
           <button className="settings-link" onClick={() => changeTab("more")}>
             <Settings size={19} />
             <span>{t("settings")}</span>
@@ -629,6 +604,10 @@ export default function HomePage() {
             </span>
           </div>
           <div className="topbar-actions">
+            <span className={`badge shared-sync-status sync-${publicSyncStatus}`} role="status">
+              <span className="shared-sync-dot" aria-hidden="true" />
+              {t(publicSyncKeys[publicSyncStatus])}
+            </span>
             <button
               className="btn btn-ghost language-toggle"
               onClick={() => {
@@ -641,6 +620,14 @@ export default function HomePage() {
               {language === "hi" ? t("hindi") : t("english")}
               <ChevronDown size={15} />
             </button>
+            <button
+              className="btn btn-ghost app-lock-button"
+              onClick={() => void lockApp()}
+              aria-label={t("lockApp")}
+              title={t("lockApp")}
+            >
+              <LockKeyhole size={17} />
+            </button>
           </div>
         </header>
 
@@ -651,9 +638,6 @@ export default function HomePage() {
               todayLabel={todayLabel}
               data={data}
               onAction={openAction}
-              onFamilyPhotoChange={saveFamilyPhoto}
-              onFamilyPhotoRemove={removeFamilyPhoto}
-              familyPhotoBusy={familyPhotoBusy}
             />
           )}
           {tab === "expenses" && (
@@ -701,17 +685,7 @@ export default function HomePage() {
               onChangeDocuments={(documents) =>
                 setData((current) => ({ ...current, documents }))
               }
-              onCloudLink={(projectId, revision) =>
-                setData((current) => ({
-                  ...current,
-                  cloudProjectId: projectId,
-                  cloudRevision: revision,
-                }))
-              }
-              onRestore={(restoredState) => {
-                setData(restoredState);
-                setTodayLabel(formatToday(restoredState.language));
-              }}
+              publicSyncStatus={publicSyncStatus}
             />
           )}
         </div>
@@ -784,17 +758,11 @@ function HomeDashboard({
   todayLabel,
   data,
   onAction,
-  onFamilyPhotoChange,
-  onFamilyPhotoRemove,
-  familyPhotoBusy,
 }: {
   t: Translate;
   todayLabel: string;
   data: ProjectState;
   onAction: (action: ModalAction) => void;
-  onFamilyPhotoChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onFamilyPhotoRemove: () => void;
-  familyPhotoBusy: boolean;
 }) {
   const quickActions: {
     title: TranslationKey;
@@ -954,66 +922,12 @@ function HomeDashboard({
           )}
         </div>
 
-        <div className="card panel family-corner-panel">
-          <div className="family-roster">
-            <div className="family-portrait-row">
-              <div className={`family-portrait ${data.familyPhoto ? "has-photo" : ""}`}>
-                {data.familyPhoto ? (
-                  <NextImage
-                    src={data.familyPhoto}
-                    alt={t("familyRoster")}
-                    width={76}
-                    height={76}
-                    unoptimized
-                  />
-                ) : (
-                  <span><Heart size={25} fill="currentColor" /></span>
-                )}
-              </div>
-              <div className="family-portrait-copy">
-                <strong>{t("familyRoster")}</strong>
-                <p>{t("familyRosterHint")}</p>
-                <label className="btn btn-sm btn-outline btn-primary family-photo-upload">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={onFamilyPhotoChange}
-                    disabled={familyPhotoBusy}
-                  />
-                  <Camera size={15} />
-                  {familyPhotoBusy
-                    ? t("familyPhotoBusy")
-                    : t(data.familyPhoto ? "changeFamilyPhoto" : "addFamilyPhoto")}
-                </label>
-              </div>
-              {data.familyPhoto && (
-                <button
-                  className="family-photo-remove"
-                  onClick={onFamilyPhotoRemove}
-                  aria-label={t("removeFamilyPhoto")}
-                  title={t("removeFamilyPhoto")}
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-            <div className="family-member-list">
-              {data.familyMembers.map((member) => (
-                <div className="family-member-chip" key={member.id}>
-                  <span>{member.name.charAt(0)}</span>
-                  <div>
-                    <strong>{member.name}</strong>
-                    <small>{t(familyRelationLabels[member.relation])}</small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="family-today">
-            <div className="family-corner-title">
-              <span className="family-icon"><HardHat size={20} /></span>
+        <div className="card panel site-dashboard-card">
+          <div className="site-today">
+            <div className="site-summary-label">
+              <span className="site-icon"><HardHat size={20} /></span>
               <div>
-                <p>{t("familyCorner")}</p>
+                <p>{t("siteToday")}</p>
                 <strong>{t("todaysLabor")}</strong>
               </div>
             </div>
@@ -1026,11 +940,11 @@ function HomeDashboard({
             </button>
           </div>
 
-          <div className="family-photo-section">
-            <div className="family-photo-heading">
+          <div className="site-photos">
+            <div className="site-photo-heading">
               <div>
                 <Heart size={16} />
-                <strong>{t("familyPhotos")}</strong>
+                <strong>{t("sitePhotos")}</strong>
               </div>
               <button className="photo-add" onClick={() => onAction("photo")} aria-label={t("addPhoto")}>
                 <Plus size={17} />
@@ -1255,12 +1169,11 @@ function WorkPage({
   onAction: (action: ModalAction) => void;
   onUpdateJourney: (journey: ConstructionStage[]) => void;
 }) {
-  const [view, setView] = useState<"journey" | "diary" | "report" | "guide">("journey");
+  const [view, setView] = useState<"journey" | "diary" | "report">("journey");
   const views: { id: typeof view; label: TranslationKey }[] = [
     { id: "journey", label: "ourHouse" },
     { id: "diary", label: "work" },
     { id: "report", label: "report" },
-    { id: "guide", label: "guide" },
   ];
 
   return (
@@ -1294,7 +1207,6 @@ function WorkPage({
           payments={data.payments}
         />
       )}
-      {view === "guide" && <ConstructionGuide t={t} language={language} />}
       {view === "diary" && (
         <WorkDiary t={t} data={data} onAction={onAction} />
       )}
@@ -1464,8 +1376,7 @@ function MorePage({
   onChangeContacts,
   onChangePlaces,
   onChangeDocuments,
-  onCloudLink,
-  onRestore,
+  publicSyncStatus,
 }: {
   t: Translate;
   language: Language;
@@ -1475,8 +1386,7 @@ function MorePage({
   onChangeContacts: (contacts: FamilyContact[]) => void;
   onChangePlaces: (places: SavedPlace[]) => void;
   onChangeDocuments: (documents: FamilyDocument[]) => void;
-  onCloudLink: (projectId: string, revision: number) => void;
-  onRestore: (state: ProjectState) => void;
+  publicSyncStatus: PublicSyncStatus;
 }) {
   const [section, setSection] = useState<
     "settings" | "contacts" | "map" | "documents" | "reports"
@@ -1606,17 +1516,21 @@ function MorePage({
           </button>
         ))}
       </div>
-      <div className="privacy-note">
+      <div className="alert alert-warning public-data-warning" role="note">
         <CircleHelp size={19} />
-        <p>{t("offlineSaveNote")}</p>
+        <div>
+          <strong>{t("sharedDataTitle")}</strong>
+          <p>{t("sharedDataWarning")}</p>
+        </div>
       </div>
-      <CloudAccess t={t} />
-      <CloudBackup
-        t={t}
-        state={data}
-        onCloudLink={onCloudLink}
-        onRestore={onRestore}
-      />
+      {(publicSyncStatus === "error" ||
+        publicSyncStatus === "unconfigured" ||
+        publicSyncStatus === "setup-needed") && (
+        <div className="alert alert-error sync-setup-warning" role="alert">
+          <CircleHelp size={19} />
+          <p>{t("sharedSyncSetupHint")}</p>
+        </div>
+      )}
     </>
   );
 }

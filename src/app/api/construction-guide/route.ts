@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasAppAccess } from "@/lib/auth/require-app-access";
 import { constructionGuideResponseSchema } from "@/lib/construction-guide";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -35,6 +36,10 @@ const responseFormat = {
 } as const;
 
 export async function POST(request: Request) {
+  if (!(await hasAppAccess())) {
+    return Response.json({ error: "Enter the shared password to continue." }, { status: 401 });
+  }
+
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid question or project." }, { status: 400 });

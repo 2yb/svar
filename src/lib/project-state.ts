@@ -156,14 +156,6 @@ const contactSchema = z.object({
   notes: z.string(),
 });
 
-const defaultFamilyMembers = [
-  { id: "varun", name: "Varun", relation: "self" },
-  { id: "shivam", name: "Shivam", relation: "brother" },
-  { id: "shreya", name: "Shreya", relation: "sisterInLaw" },
-  { id: "reena", name: "Reena", relation: "mother" },
-  { id: "ajai", name: "Ajai", relation: "father" },
-] as const;
-
 const familyMemberSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -211,9 +203,7 @@ export const projectStateSchema = z.object({
   updates: z.array(workUpdateSchema),
   places: z.array(placeSchema),
   photos: z.array(z.string()),
-  familyMembers: z.array(familyMemberSchema).default(() =>
-    defaultFamilyMembers.map((member) => ({ ...member })),
-  ),
+  familyMembers: z.array(familyMemberSchema).default(() => []),
   familyPhoto: z.string().nullable().default(null),
   journey: z.array(constructionStageSchema),
   contacts: z.array(contactSchema),
@@ -301,7 +291,7 @@ export function createInitialProjectState(): ProjectState {
     updates: [],
     places: [],
     photos: [],
-    familyMembers: defaultFamilyMembers.map((member) => ({ ...member })),
+    familyMembers: [],
     familyPhoto: null,
     journey: createInitialJourney(),
     contacts: [],

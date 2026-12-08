@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasAppAccess } from "@/lib/auth/require-app-access";
 
 const querySchema = z.string().trim().min(2).max(150);
 const nominatimResponseSchema = z.array(
@@ -13,6 +14,10 @@ const nominatimResponseSchema = z.array(
 );
 
 export async function GET(request: Request) {
+  if (!(await hasAppAccess())) {
+    return Response.json({ error: "Enter the shared password to continue." }, { status: 401 });
+  }
+
   const search = new URL(request.url).searchParams.get("q");
   const parsedQuery = querySchema.safeParse(search);
   if (!parsedQuery.success) {

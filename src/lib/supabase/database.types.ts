@@ -99,6 +99,13 @@ type ProjectStateBackupRow = {
   updated_at: string;
 };
 
+type SharedProjectStateRow = {
+  id: string;
+  payload: Json;
+  revision: number;
+  updated_at: string;
+};
+
 type StageRow = {
   id: string;
   project_id: string;
@@ -209,6 +216,12 @@ export type Database = {
           Partial<Pick<ProjectStateBackupRow, "updated_at">>,
         Partial<ProjectStateBackupRow>
       >;
+      shared_project_state: Table<
+        SharedProjectStateRow,
+        Omit<SharedProjectStateRow, "updated_at"> &
+          Partial<Pick<SharedProjectStateRow, "updated_at">>,
+        Partial<SharedProjectStateRow>
+      >;
       construction_stages: Table<
         StageRow,
         Omit<StageRow, "id" | "created_at" | "updated_at"> &
@@ -244,6 +257,10 @@ export type Database = {
           expected_revision: number;
           backup_payload: Json;
         };
+        Returns: number;
+      };
+      save_shared_project_state: {
+        Args: { expected_revision: number; new_payload: Json };
         Returns: number;
       };
     };

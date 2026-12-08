@@ -1,35 +1,29 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "@/lib/supabase/database.types";
+import {
+  getAppAccessCookieName,
+  isValidAppAccessToken,
+} from "@/lib/auth/shared-password";
 
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+  if (pathname === "/unlock" || pathname === "/api/access/login") {
+    return NextResponse.next();
+  }
 
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient<Database>(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
-      },
-    },
-  });
+  const token = request.cookies.get(getAppAccessCookieName())?.value;
+  if (await isValidAppAccessToken(token)) return NextResponse.next();
 
-  const { error } = await supabase.auth.getClaims();
-  if (error) console.error("Could not refresh the Supabase session.", error);
-  return response;
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Enter the shared password to continue." }, {
+      status: 401,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  return NextResponse.redirect(new URL("/unlock", request.url));
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|apple-icon|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };
