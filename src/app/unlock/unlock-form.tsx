@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 
 export default function UnlockForm({ configured }: { configured: boolean }) {
   const [pin, setPin] = useState("");
@@ -41,32 +42,49 @@ export default function UnlockForm({ configured }: { configured: boolean }) {
   return (
     <form className="unlock-form" onSubmit={submit}>
       {!configured && (
-        <div className="alert alert-error" role="alert">
+        <div className="unlock-config-alert alert alert-error" role="alert">
           Set SVAR_APP_PASSWORD to six digits, SVAR_SESSION_SECRET to a random
           32-character secret, and configure the Supabase URL and server key.
         </div>
       )}
-      <label htmlFor="shared-pin">Six-digit shared PIN</label>
-      <input
-        autoComplete="current-password"
-        className="input input-bordered"
-        disabled={!configured || busy}
-        id="shared-pin"
-        inputMode="numeric"
-        maxLength={6}
-        onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
-        pattern="[0-9]{6}"
-        required
-        type="password"
-        value={pin}
-      />
+      <label className="unlock-pin-label" htmlFor="shared-pin">
+        Six-digit PIN
+      </label>
+      <div className="unlock-pin-control">
+        <input
+          autoComplete="current-password"
+          aria-describedby="shared-pin-hint"
+          className="unlock-pin-input"
+          disabled={!configured || busy}
+          id="shared-pin"
+          inputMode="numeric"
+          maxLength={6}
+          onChange={(event) =>
+            setPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+          }
+          pattern="[0-9]{6}"
+          placeholder="Enter PIN"
+          required
+          type="password"
+          value={pin}
+        />
+        <span className="unlock-pin-count" aria-live="polite">
+          {pin.length}/6
+        </span>
+      </div>
+      <p className="unlock-pin-hint" id="shared-pin-hint">
+        Enter the six digits you use for this app.
+      </p>
       {error && <p className="unlock-error" role="alert">{error}</p>}
       <button
         className="btn btn-primary unlock-submit"
         disabled={!configured || busy || pin.length !== 6}
         type="submit"
       >
-        {busy ? "Checking…" : "Open SVAR"}
+        <span>{busy ? "Checking your PIN…" : "Unlock my space"}</span>
+        {busy
+          ? <LoaderCircle aria-hidden="true" className="unlock-spinner" size={19} />
+          : <ArrowRight aria-hidden="true" size={19} />}
       </button>
     </form>
   );

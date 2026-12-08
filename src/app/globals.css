@@ -94,75 +94,296 @@ textarea:focus-visible {
 }
 
 .unlock-page {
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 100vh;
+  min-height: 100svh;
   place-items: center;
-  padding: 24px;
+  overflow-x: clip;
+  padding: 24px 16px;
+  background:
+    radial-gradient(ellipse at 10% 12%, rgb(166 211 115 / 20%), transparent 31%),
+    radial-gradient(ellipse at 92% 88%, rgb(119 166 143 / 20%), transparent 32%),
+    linear-gradient(140deg, #14221b 0%, #1d382b 52%, #192b24 100%);
+}
+
+.unlock-page::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 10%) 1px, transparent 1px);
+  background-size: 28px 28px;
+  content: "";
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 80%);
 }
 
 .unlock-card {
+  position: relative;
   width: min(100%, 440px);
-  padding: clamp(28px, 7vw, 46px);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  overflow: hidden;
+  padding: clamp(24px, 6vw, 38px);
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 26px;
+  background: #fffefa;
+  box-shadow:
+    0 28px 76px rgb(0 0 0 / 27%),
+    0 6px 20px rgb(0 0 0 / 10%);
+}
+
+.unlock-card::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #a5cd6b, #5c916c);
+  content: "";
+}
+
+.unlock-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.unlock-brand-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  background: #eaf1e4;
+  color: #456447;
+}
+
+.unlock-brand-copy {
+  min-width: 0;
 }
 
 .unlock-brand {
-  color: var(--green-deep);
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.07em;
+  color: #344f38;
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .unlock-eyebrow {
-  margin: 8px 0 24px;
-  color: var(--muted);
-  font-size: 13px;
+  margin: 5px 0 0;
+  color: #7d8277;
+  font-size: 11px;
+}
+
+.unlock-access-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 7px 9px;
+  border: 1px solid #e3e9de;
+  border-radius: 999px;
+  background: #f6f8f3;
+  color: #59715a;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.unlock-intro {
+  margin-top: 34px;
 }
 
 .unlock-card h1 {
   margin: 0;
-  font-size: clamp(24px, 6vw, 30px);
-  line-height: 1.3;
+  color: #29362c;
+  font-size: clamp(26px, 7vw, 32px);
+  font-weight: 750;
+  line-height: 1.35;
 }
 
 .unlock-description {
-  margin: 12px 0 26px;
-  color: var(--muted);
+  margin: 10px 0 26px;
+  color: #747a72;
+  font-size: 14px;
   line-height: 1.65;
 }
 
 .unlock-form {
   display: grid;
-  gap: 12px;
+  gap: 9px;
 }
 
-.unlock-form label {
+.unlock-pin-label {
+  color: #303b31;
   font-size: 14px;
   font-weight: 700;
 }
 
-.unlock-form .input {
-  width: 100%;
+.unlock-pin-control {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 2px solid #cbd7c5;
+  border-radius: 14px;
+  background: #f7f9f5;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 
-.unlock-submit {
-  min-height: 50px;
-  margin-top: 6px;
+.unlock-pin-control:focus-within {
+  border-color: #638b60;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(99 139 96 / 16%);
+}
+
+.unlock-form .unlock-pin-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #27382b;
+  caret-color: #527b54;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.unlock-form .unlock-pin-input::placeholder {
+  color: #858d82;
+  letter-spacing: normal;
+  opacity: 1;
+}
+
+.unlock-pin-count {
+  flex: 0 0 auto;
+  color: #7b8578;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unlock-form .unlock-pin-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.unlock-pin-hint {
+  margin: 0 0 7px;
+  color: #858a82;
+  font-size: 12px;
+}
+
+.unlock-config-alert {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid #f0c5bf;
+  border-radius: 12px;
+  background: #fff3f1;
+  color: #9d4038;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .unlock-error {
   margin: 0;
-  color: var(--red);
+  color: #a43d36;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.unlock-form .unlock-submit {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: #426448;
+  box-shadow: 0 5px 12px rgb(45 78 49 / 16%);
+  color: #fff;
   font-size: 14px;
+  font-weight: 700;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.unlock-form .unlock-submit:not(:disabled):hover {
+  background: #35563b;
+  box-shadow: 0 8px 16px rgb(45 78 49 / 22%);
+}
+
+.unlock-form .unlock-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.unlock-spinner {
+  animation: unlock-spin 900ms linear infinite;
+}
+
+@keyframes unlock-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .unlock-footnote {
-  margin: 26px 0 0;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 0;
+  color: #858a82;
   font-size: 12px;
   text-align: center;
+}
+
+.unlock-footnote-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #628763;
+}
+
+@media (max-width: 480px) {
+  .unlock-page {
+    padding: 14px;
+  }
+
+  .unlock-card {
+    border-radius: 20px;
+  }
+
+  .unlock-access-tag {
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .unlock-intro {
+    margin-top: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unlock-spinner {
+    animation-duration: 2s;
+  }
+
+  .unlock-form .unlock-submit,
+  .unlock-pin-control {
+    transition: none;
+  }
 }
 
 .app-shell {
