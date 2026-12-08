@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="17" fill="#455b43"/>
+  <text x="5" y="41" fill="#fffaf2" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="800" letter-spacing="-1.7">SVA</text>
+  <path d="M44 19v24m1-23h5c5 0 7 2 7 6s-2 6-7 6h-5" fill="none" stroke="#fffaf2" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/>
+  <path d="m51 32 9 11" fill="none" stroke="#e0a37a" stroke-linecap="round" stroke-width="3.2"/>
+</svg>
