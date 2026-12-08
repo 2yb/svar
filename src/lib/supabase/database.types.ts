@@ -263,6 +263,10 @@ export type Database = {
         Args: { expected_revision: number; new_payload: Json };
         Returns: number;
       };
+      consume_shared_password_login_attempt: {
+        Args: { p_attempt_key: string; p_password_matches: boolean };
+        Returns: { allowed: boolean; retry_after_seconds: number }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

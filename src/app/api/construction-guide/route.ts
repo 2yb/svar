@@ -37,7 +37,7 @@ const responseFormat = {
 
 export async function POST(request: Request) {
   if (!(await hasAppAccess())) {
-    return Response.json({ error: "Enter the shared password to continue." }, { status: 401 });
+    return Response.json({ error: "Enter the shared PIN to continue." }, { status: 401 });
   }
 
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));

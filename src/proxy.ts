@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
   if (await isValidAppAccessToken(token)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "Enter the shared password to continue." }, {
+    return NextResponse.json({ error: "Enter the shared PIN to continue." }, {
       status: 401,
       headers: { "Cache-Control": "no-store" },
     });

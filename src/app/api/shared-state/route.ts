@@ -19,7 +19,7 @@ function setupError(error: { code?: string }) {
 
 export async function GET() {
   if (!(await hasAppAccess())) {
-    return Response.json({ error: "Enter the shared password to continue." }, {
+    return Response.json({ error: "Enter the shared PIN to continue." }, {
       status: 401,
       headers: { "Cache-Control": "no-store" },
     });
@@ -61,7 +61,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!(await hasAppAccess())) {
-    return Response.json({ error: "Enter the shared password to continue." }, { status: 401 });
+    return Response.json({ error: "Enter the shared PIN to continue." }, { status: 401 });
   }
   if (!isSameOrigin(request)) {
     return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });

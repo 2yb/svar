@@ -15,9 +15,9 @@ export default function UnlockPage() {
       <section className="card unlock-card">
         <div className="unlock-brand" aria-label="SVAR">SVAR</div>
         <p className="unlock-eyebrow">घर बनाने का पूरा हिसाब</p>
-        <h1>अपना साझा पासवर्ड दर्ज करें</h1>
+        <h1>अपना छह अंकों का PIN दर्ज करें</h1>
         <p className="unlock-description">
-          इस परिवार के साझा प्रोजेक्ट को खोलने के लिए पासवर्ड चाहिए।
+          इस परिवार के साझा प्रोजेक्ट को खोलने के लिए PIN चाहिए।
         </p>
         <Suspense fallback={<p role="status">तैयार हो रहा है…</p>}>
           <UnlockFormSection />

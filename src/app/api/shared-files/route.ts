@@ -25,7 +25,7 @@ function setupError(message: string) {
 }
 
 export async function GET(request: Request) {
-  if (!(await hasAppAccess())) return errorResponse("Enter the shared password to continue.", 401);
+  if (!(await hasAppAccess())) return errorResponse("Enter the shared PIN to continue.", 401);
   const path = new URL(request.url).searchParams.get("path");
   if (!isSafePath(path)) return errorResponse("Invalid file path.", 400);
 
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await hasAppAccess())) return errorResponse("Enter the shared password to continue.", 401);
+  if (!(await hasAppAccess())) return errorResponse("Enter the shared PIN to continue.", 401);
   if (!isSameOrigin(request)) return errorResponse("Cross-origin requests are not allowed.", 403);
 
   const form = await request.formData().catch(() => null);
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await hasAppAccess())) return errorResponse("Enter the shared password to continue.", 401);
+  if (!(await hasAppAccess())) return errorResponse("Enter the shared PIN to continue.", 401);
   if (!isSameOrigin(request)) return errorResponse("Cross-origin requests are not allowed.", 403);
 
   const body: unknown = await request.json().catch(() => null);

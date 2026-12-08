@@ -72,11 +72,12 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
 
 ## Current scope
 
-This is a shared-password app, not individual account management. Everyone
-with the passphrase has equal access. Choose a long passphrase, keep it out of
-source control, and configure hosting-level rate limiting for
-`/api/access/login` before public deployment. Rotating both
-`SVAR_APP_PASSWORD` and `SVAR_SESSION_SECRET` invalidates existing sessions.
+This is a shared-PIN app, not individual account management. Everyone with the
+six-digit PIN has equal access. Five incorrect attempts from one source are
+blocked for 15 minutes using a server-side database rate limit. Keep the PIN out
+of source control and configure hosting-level rate limiting for
+`/api/access/login` before public deployment as additional protection. Rotating
+both `SVAR_APP_PASSWORD` and `SVAR_SESSION_SECRET` invalidates existing sessions.
 Supabase's older account-scoped schema remains for the construction guide,
 which still requires a Supabase-authenticated project; its UI is not shown in
 the shared-password ledger. Keep independent backups of important records.
@@ -92,19 +93,21 @@ Payment-to-expense allocations and payment reversals are not implemented yet.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the
    Supabase project. The service-role key is server-only and must never use a
    `NEXT_PUBLIC_` prefix.
-3. Set `SVAR_APP_PASSWORD` to a long shared passphrase (at least 12 characters)
-   and `SVAR_SESSION_SECRET` to a random secret of at least 32 characters.
+3. Set `SVAR_APP_PASSWORD` to exactly six numeric digits and
+   `SVAR_SESSION_SECRET` to a random secret of at least 32 characters.
    Generate one with
    `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-4. Apply all six migrations in `supabase/migrations/` to the Supabase project.
-   If the first five are already applied, apply
-   `20261209020000_secure_shared_access.sql`. This migration revokes anonymous
-   access to shared state and files; the app accesses them through protected
-   server routes.
+4. Apply all seven migrations in `supabase/migrations/` in order. If the first
+   five are already applied, apply both
+   `20261209020000_secure_shared_access.sql` and
+   `20261209030000_shared_password_login_limits.sql`, in that order. If the
+   first six are applied, apply only the final login-limits migration.
+   The security migration revokes anonymous access to shared state and files;
+   the app accesses them through protected server routes.
 5. Set `GROQ_KEY` on the server only. Never prefix it with `NEXT_PUBLIC_`.
    `GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`.
-6. Restart the Next.js development server. Each device enters the shared
-   password once; the session lasts 30 days. Use the lock button to end it.
+6. Restart the Next.js development server. Each device enters the shared PIN
+   once; the session lasts 30 days. Use the lock button to end it.
 
 The publishable key may remain configured for legacy Supabase components, but
 shared-state and file sync use server routes. For Groq, provide server-only

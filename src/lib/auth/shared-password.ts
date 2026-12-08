@@ -12,7 +12,7 @@ function getAuthConfiguration(): AuthConfiguration | null {
   const sessionSecret = process.env.SVAR_SESSION_SECRET;
   if (
     !password ||
-    password.length < 12 ||
+    !/^\d{6}$/.test(password) ||
     !sessionSecret ||
     sessionSecret.length < 32
   ) {
@@ -56,7 +56,9 @@ function hexToBytes(value: string): Uint8Array | null {
 }
 
 export function isSharedPasswordAuthConfigured(): boolean {
-  return getAuthConfiguration() !== null;
+  return getAuthConfiguration() !== null &&
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 export function getAppAccessCookieName(): string {
@@ -85,9 +87,21 @@ export async function verifySharedPassword(candidate: string): Promise<boolean> 
   return equalBytes(new Uint8Array(expected), new Uint8Array(received));
 }
 
+export async function hashLoginAddress(address: string): Promise<string> {
+  const config = getAuthConfiguration();
+  if (!config) throw new Error("Shared PIN access is not configured.");
+  const key = await createHmacKey(config.sessionSecret, ["sign"]);
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`login-rate-limit:${address}`),
+  );
+  return bytesToHex(new Uint8Array(digest));
+}
+
 export async function createAppAccessToken(): Promise<string> {
   const config = getAuthConfiguration();
-  if (!config) throw new Error("Shared password access is not configured.");
+  if (!config) throw new Error("Shared PIN access is not configured.");
 
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_LIFETIME_SECONDS;
   const key = await createHmacKey(
