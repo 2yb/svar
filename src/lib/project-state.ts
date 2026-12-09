@@ -43,6 +43,7 @@ const paymentSchema = z.object({
   amount: z.number().finite(),
   method: z.string(),
   date: z.string(),
+  description: z.string().default(""),
 });
 
 const workUpdateSchema = z.object({

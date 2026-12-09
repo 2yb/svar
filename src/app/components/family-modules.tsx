@@ -42,6 +42,7 @@ type PaymentReportRecord = {
   amount: number;
   method: string;
   date: string;
+  description: string;
 };
 
 const contactKindKeys: Record<ContactKind, TranslationKey> = {
@@ -358,30 +359,6 @@ export function PlacesModule({
               onChange={(event) => setDraft((current) => ({ ...current, address: event.target.value }))}
             />
           </label>
-          <label className="field">
-            <span>{t("latitude")}</span>
-            <input
-              type="number"
-              min="-90"
-              max="90"
-              step="any"
-              inputMode="decimal"
-              value={draft.latitude}
-              onChange={(event) => setDraft((current) => ({ ...current, latitude: event.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{t("longitude")}</span>
-            <input
-              type="number"
-              min="-180"
-              max="180"
-              step="any"
-              inputMode="decimal"
-              value={draft.longitude}
-              onChange={(event) => setDraft((current) => ({ ...current, longitude: event.target.value }))}
-            />
-          </label>
         </div>
         <button className="btn btn-primary primary-button" type="submit">
           <Plus size={18} /> {t("saveLocation")}
@@ -695,12 +672,12 @@ export function FinancialReportsModule({
     const escape = (value: string | number) =>
       `"${String(value).replaceAll('"', '""')}"`;
     const rows = [
-      [t("reportType"), t("date"), t("title"), t("category"), t("person"), t("method"), t("amount")],
+      [t("reportType"), t("date"), t("title"), t("category"), t("person"), t("method"), t("recordDescription"), t("amount")],
       ...report.expenses.map((item) => [
-        t("expenses"), item.date, item.title, t(item.category as TranslationKey), item.person, "", item.amount,
+        t("expenses"), item.date, item.title, t(item.category as TranslationKey), item.person, "", "", item.amount,
       ]),
       ...report.payments.map((item) => [
-        t("payments"), item.date, t("givePayment"), "", item.person, t(item.method as TranslationKey), item.amount,
+        t("payments"), item.date, t("givePayment"), "", item.person, t(item.method as TranslationKey), item.description, item.amount,
       ]),
     ];
     const csv = `\uFEFF${rows.map((row) => row.map(escape).join(",")).join("\r\n")}`;

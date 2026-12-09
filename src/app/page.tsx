@@ -71,6 +71,7 @@ import {
 } from "@/lib/family-records";
 
 type MainTab = "home" | "expenses" | "work" | "materials" | "more";
+type SavedPhoto = { title: string; data: string };
 type ModalAction =
   | "expense"
   | "payment"
@@ -179,12 +180,55 @@ function BrandMark() {
   );
 }
 
+function PhotoLightbox({
+  photo,
+  closeLabel,
+  onClose,
+}: {
+  photo: SavedPhoto;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
+
+  return (
+    <div
+      className="photo-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={photo.title}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <button
+        type="button"
+        className="photo-lightbox-close"
+        onClick={onClose}
+        aria-label={closeLabel}
+      >
+        <X size={22} />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="photo-lightbox-image" src={photo.data} alt={photo.title} />
+      <p className="photo-lightbox-title">{photo.title}</p>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const [data, setData] = useState<ProjectState>(createInitialProjectState);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<MainTab>("home");
   const [todayLabel, setTodayLabel] = useState("");
   const [modal, setModal] = useState<ModalAction>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<SavedPhoto | null>(null);
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
@@ -226,7 +270,10 @@ export default function HomePage() {
             language: savedLanguage,
             budgetHistory: parsed.budgetHistory ?? [],
             expenses: parsed.expenses ?? [],
-            payments: parsed.payments ?? [],
+            payments: (parsed.payments ?? []).map((payment) => ({
+              ...payment,
+              description: payment.description ?? "",
+            })),
             materials: parsed.materials ?? [],
             updates: parsed.updates ?? [],
             places: normalizePlaces(parsed.places),
@@ -364,6 +411,7 @@ export default function HomePage() {
         amount,
         method: String(values.get("method") ?? "cash"),
         date: String(values.get("date") || todayValue()),
+        description: String(values.get("description") ?? "").trim(),
       };
       setData((current) => ({
         ...current,
@@ -452,23 +500,12 @@ export default function HomePage() {
       setToast(t("budgetSaved"));
     } else if (modal === "place") {
       if (!title) return setFormError(t("titleRequired"));
-      const latitudeText = String(values.get("latitude") ?? "").trim();
-      const longitudeText = String(values.get("longitude") ?? "").trim();
-      const latitude = latitudeText ? Number(latitudeText) : null;
-      const longitude = longitudeText ? Number(longitudeText) : null;
-      if (
-        (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
-        (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) ||
-        ((latitude === null) !== (longitude === null))
-      ) {
-        return setFormError(t("coordinatesError"));
-      }
       const record: SavedPlace = {
         id: crypto.randomUUID(),
         name: title,
         address: String(values.get("address") ?? "").trim(),
-        latitude,
-        longitude,
+        latitude: null,
+        longitude: null,
         category: "other",
       };
       setData((current) => ({ ...current, places: [record, ...current.places] }));
@@ -638,6 +675,7 @@ export default function HomePage() {
               todayLabel={todayLabel}
               data={data}
               onAction={openAction}
+              onPhotoClick={setSelectedPhoto}
             />
           )}
           {tab === "expenses" && (
@@ -658,6 +696,7 @@ export default function HomePage() {
               language={language}
               data={data}
               onAction={openAction}
+              onPhotoClick={setSelectedPhoto}
               onUpdateJourney={(journey) =>
                 setData((current) => ({ ...current, journey }))
               }
@@ -718,6 +757,13 @@ export default function HomePage() {
           }}
         />
       )}
+      {selectedPhoto && (
+        <PhotoLightbox
+          photo={selectedPhoto}
+          closeLabel={t("close")}
+          onClose={() => setSelectedPhoto(null)}
+        />
+      )}
       {toast && (
         <div className="toast" role="status">
           <Check size={18} />
@@ -758,11 +804,13 @@ function HomeDashboard({
   todayLabel,
   data,
   onAction,
+  onPhotoClick,
 }: {
   t: Translate;
   todayLabel: string;
   data: ProjectState;
   onAction: (action: ModalAction) => void;
+  onPhotoClick: (photo: SavedPhoto) => void;
 }) {
   const quickActions: {
     title: TranslationKey;
@@ -808,6 +856,11 @@ function HomeDashboard({
     },
   ];
   const recentUpdates = data.updates.slice(0, 3);
+  const latestPhoto = data.photos[0]
+    ? (JSON.parse(data.photos[0]) as SavedPhoto)
+    : null;
+  const latestUpdate = recentUpdates[0];
+  const latestPlace = data.places[0];
 
   return (
     <>
@@ -887,6 +940,45 @@ function HomeDashboard({
         </div>
       </section>
 
+      <section className="home-highlights">
+        <div className="section-heading">
+          <div>
+            <h2>{t("projectHighlights")}</h2>
+            <p>{t("projectHighlightsHint")}</p>
+          </div>
+        </div>
+        <div className="home-highlights-grid">
+          <article className="home-highlight panel">
+            <span className="home-highlight-icon photo"><Camera size={19} /></span>
+            <div>
+              <span className="home-highlight-label">{t("sitePhotos")}</span>
+              <strong>{data.photos.length}</strong>
+              <p>{latestPhoto?.title ?? t("photosEmptyHint")}</p>
+            </div>
+          </article>
+          <article className="home-highlight panel">
+            <span className="home-highlight-icon update"><Construction size={19} /></span>
+            <div>
+              <span className="home-highlight-label">{t("siteUpdates")}</span>
+              <strong>{data.updates.length}</strong>
+              <p>
+                {latestUpdate
+                  ? `${latestUpdate.title} · ${latestUpdate.date}`
+                  : t("updatesEmptyHint")}
+              </p>
+            </div>
+          </article>
+          <article className="home-highlight panel">
+            <span className="home-highlight-icon place"><MapPin size={19} /></span>
+            <div>
+              <span className="home-highlight-label">{t("savedPlaces")}</span>
+              <strong>{data.places.length}</strong>
+              <p>{latestPlace?.name ?? t("placesEmpty")}</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section className="home-story-grid">
         <div className="card panel home-updates-panel">
           <div className="panel-heading">
@@ -955,11 +1047,17 @@ function HomeDashboard({
                 {data.photos.slice(0, 2).map((photo) => {
                   const parsed = JSON.parse(photo) as { title: string; data: string };
                   return (
-                    <div className="home-photo" key={`${parsed.title}-${parsed.data.length}`}>
+                    <button
+                      type="button"
+                      className="home-photo"
+                      key={`${parsed.title}-${parsed.data.length}`}
+                      onClick={() => onPhotoClick(parsed)}
+                      aria-label={parsed.title}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={parsed.data} alt={parsed.title} />
+                      <img src={parsed.data} alt="" />
                       <span>{parsed.title}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -1093,6 +1191,9 @@ function ExpensesPage({
                 <div className="record-copy">
                   <strong>{payment.person}</strong>
                   <span>{t(payment.method as TranslationKey)} · {payment.date}</span>
+                  {payment.description && (
+                    <p className="payment-description">{payment.description}</p>
+                  )}
                 </div>
                 <strong className="record-amount">{formatMoney(payment.amount, language)}</strong>
               </div>
@@ -1161,12 +1262,14 @@ function WorkPage({
   language,
   data,
   onAction,
+  onPhotoClick,
   onUpdateJourney,
 }: {
   t: Translate;
   language: Language;
   data: ProjectState;
   onAction: (action: ModalAction) => void;
+  onPhotoClick: (photo: SavedPhoto) => void;
   onUpdateJourney: (journey: ConstructionStage[]) => void;
 }) {
   const [view, setView] = useState<"journey" | "diary" | "report">("journey");
@@ -1208,7 +1311,12 @@ function WorkPage({
         />
       )}
       {view === "diary" && (
-        <WorkDiary t={t} data={data} onAction={onAction} />
+        <WorkDiary
+          t={t}
+          data={data}
+          onAction={onAction}
+          onPhotoClick={onPhotoClick}
+        />
       )}
     </>
   );
@@ -1218,10 +1326,12 @@ function WorkDiary({
   t,
   data,
   onAction,
+  onPhotoClick,
 }: {
   t: Translate;
   data: ProjectState;
   onAction: (action: ModalAction) => void;
+  onPhotoClick: (photo: SavedPhoto) => void;
 }) {
   return (
     <>
@@ -1286,11 +1396,17 @@ function WorkDiary({
             {data.photos.slice(0, 6).map((photo) => {
               const parsed = JSON.parse(photo) as { title: string; data: string };
               return (
-                <div className="photo-card" key={`${parsed.title}-${parsed.data.length}`}>
+                <button
+                  type="button"
+                  className="photo-card"
+                  key={`${parsed.title}-${parsed.data.length}`}
+                  onClick={() => onPhotoClick(parsed)}
+                  aria-label={parsed.title}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={parsed.data} alt={parsed.title} />
+                  <img src={parsed.data} alt="" />
                   <span>{parsed.title}</span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1633,6 +1749,10 @@ function ActionModal({
               {titleField(t("person"), "title", t("contractor"))}
               {amountField()}
               <label className="field">
+                <span>{t("recordDescription")}</span>
+                <textarea name="description" rows={3} />
+              </label>
+              <label className="field">
                 <span>{t("paymentMethod")}</span>
                 <select name="method" defaultValue="upi">
                   {(["cash", "upi", "bank", "cheque", "other"] as const).map((method) => (
@@ -1711,16 +1831,6 @@ function ActionModal({
                 <span>{t("placeAddress")}</span>
                 <input name="address" type="text" />
               </label>
-              <div className="field-row">
-                <label className="field">
-                  <span>{t("latitude")}</span>
-                  <input name="latitude" type="number" min="-90" max="90" step="any" inputMode="decimal" />
-                </label>
-                <label className="field">
-                  <span>{t("longitude")}</span>
-                  <input name="longitude" type="number" min="-180" max="180" step="any" inputMode="decimal" />
-                </label>
-              </div>
               <p className="field-hint">{t("locationSaveHint")}</p>
             </>
           )}

@@ -910,7 +910,10 @@ export function ConstructionGuide({
     <section className="guide-view">
       <div className="journey-summary guide-summary">
         <div className="journey-summary-copy">
-          <span className="eyebrow"><Sparkles size={15} /> SVAR</span>
+          <span className="eyebrow">
+            <Sparkles size={15} /> SVAR
+            <span className="guide-ai-badge">{t("aiPowered")}</span>
+          </span>
           <h1>{t("guide")}</h1>
           <p>{t("guideHint")}</p>
         </div>
@@ -955,6 +958,10 @@ export function ConstructionGuide({
           {error && <p className="form-error" role="alert">{error}</p>}
           {answer && (
             <article className="guide-answer panel">
+              <p className="guide-ai-generated">
+                <Sparkles size={16} />
+                <span>{t("aiGeneratedNotice")}</span>
+              </p>
               <h2>{t("guideAnswer")}</h2>
               <p>{answer.answer}</p>
               {answer.nextSteps.length > 0 && (
