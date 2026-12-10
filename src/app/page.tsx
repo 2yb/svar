@@ -20,11 +20,13 @@ import {
   MapPin,
   Menu,
   Package,
+  Pencil,
   Plus,
   ReceiptText,
   Settings,
   Sparkles,
   Sun,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -53,6 +55,7 @@ import {
   createInitialProjectState,
 } from "@/lib/project-state";
 import { CONTRACTOR_NAME, latestContractorAdvance } from "@/lib/contractor-ledger";
+import { removePayment, updatePayment } from "@/lib/payment-corrections";
 import {
   PublicSyncStatus,
   usePublicProjectSync,
@@ -90,6 +93,7 @@ type SavedPhoto = { title: string; data: string };
 type ModalAction =
   | "expense"
   | "payment"
+  | "editPayment"
   | "contractor"
   | "attendance"
   | "material"
@@ -245,6 +249,9 @@ export default function HomePage() {
   const [todayLabel, setTodayLabel] = useState("");
   const [today, setToday] = useState("");
   const [modal, setModal] = useState<ModalAction>(null);
+  const [editingPaymentSnapshot, setEditingPaymentSnapshot] = useState<Payment | null>(null);
+  const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
+  const [balanceReviewNeeded, setBalanceReviewNeeded] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<SavedPhoto | null>(null);
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
@@ -255,7 +262,7 @@ export default function HomePage() {
   const introEnterRef = useRef<HTMLButtonElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   useDialogFocus(introRef, intro.showIntro);
-  const dialogOpen = intro.showIntro || modal !== null || selectedPhoto !== null;
+  const dialogOpen = intro.showIntro || modal !== null || selectedPhoto !== null || deletingPaymentId !== null;
 
   useEffect(() => {
     if (intro.ready && intro.showIntro) introEnterRef.current?.focus();
@@ -403,8 +410,20 @@ export default function HomePage() {
   );
   const openAction = (action: ModalAction) => {
     setFormError("");
+    setEditingPaymentSnapshot(null);
     setModal(action);
   };
+  const openPaymentEdit = (payment: Payment) => {
+    setFormError("");
+    setEditingPaymentSnapshot(payment);
+    setModal("editPayment");
+  };
+  const paymentToDelete = data.payments.find((payment) => payment.id === deletingPaymentId);
+  const paymentToEdit = data.payments.find((payment) => payment.id === editingPaymentSnapshot?.id);
+  const paymentChanged = Boolean(
+    editingPaymentSnapshot && paymentToEdit &&
+    JSON.stringify(editingPaymentSnapshot) !== JSON.stringify(paymentToEdit),
+  );
 
   const addRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -435,27 +454,40 @@ export default function HomePage() {
         expenses: [record, ...current.expenses],
       }));
       setToast(t("expenseSaved"));
-    } else if (modal === "payment") {
+    } else if (modal === "payment" || modal === "editPayment") {
       if (!title) return setFormError(t("titleRequired"));
       if (!Number.isFinite(amount) || amount <= 0)
         return setFormError(t("amountRequired"));
-      if (!payer || payer.length > 200) return setFormError(t("payerRequired"));
-      const record: Payment = {
-        id: crypto.randomUUID(),
+      if ((modal === "payment" && !payer) || payer.length > 200) return setFormError(t("payerRequired"));
+      const changes = {
         person: title,
         amount,
         method: String(values.get("method") ?? "cash"),
         date: String(values.get("date") || todayValue()),
         description: String(values.get("description") ?? "").trim(),
         payer,
-        advance: false,
-        contractorLedger: false,
       };
-      setData((current) => ({
-        ...current,
-        payments: [record, ...current.payments],
-      }));
-      setToast(t("paymentSaved"));
+      if (modal === "editPayment") {
+        if (!paymentToEdit) return setFormError(t("paymentNoLongerExists"));
+        if (paymentChanged) return setFormError(t("paymentChangedElsewhere"));
+        if (data.contractorEntries.some((entry) => entry.paymentId === paymentToEdit.id)) {
+          setBalanceReviewNeeded(true);
+        }
+        setData((current) => updatePayment(current, paymentToEdit.id, changes));
+        setToast(t("paymentUpdated"));
+      } else {
+        const record: Payment = {
+          id: crypto.randomUUID(),
+          ...changes,
+          advance: false,
+          contractorLedger: false,
+        };
+        setData((current) => ({
+          ...current,
+          payments: [record, ...current.payments],
+        }));
+        setToast(t("paymentSaved"));
+      }
     } else if (modal === "contractor") {
       const advanceText = String(values.get("advanceAmount") ?? "").trim();
       const paidText = String(values.get("amount") ?? "").trim();
@@ -512,6 +544,7 @@ export default function HomePage() {
         contractorEntries: [entry, ...current.contractorEntries],
         payments: payment ? [payment, ...current.payments] : current.payments,
       }));
+      setBalanceReviewNeeded(false);
       setToast(t("contractorSaved"));
     } else if (modal === "attendance") {
       const count = Number(values.get("count"));
@@ -625,6 +658,7 @@ export default function HomePage() {
       setToast(t("projectSaved"));
     }
     setModal(null);
+    setEditingPaymentSnapshot(null);
   };
 
   const savePhoto = async (event: FormEvent<HTMLFormElement>) => {
@@ -780,6 +814,10 @@ export default function HomePage() {
               totalPaid={totalPaid}
               today={today}
               onAction={openAction}
+              onEditPayment={openPaymentEdit}
+              onDeletePayment={(payment) => setDeletingPaymentId(payment.id)}
+              balanceReviewNeeded={balanceReviewNeeded}
+              onDismissBalanceReview={() => setBalanceReviewNeeded(false)}
             />
           )}
           {tab === "work" && (
@@ -847,13 +885,33 @@ export default function HomePage() {
           action={modal}
           t={t}
           data={data}
+          editingPayment={paymentToEdit ? editingPaymentSnapshot ?? undefined : undefined}
+          paymentChanged={paymentChanged}
           busy={formBusy}
           error={formError}
           onSubmit={modal === "photo" ? savePhoto : addRecord}
           onAction={openAction}
           onClose={() => {
             setModal(null);
+            setEditingPaymentSnapshot(null);
             setFormError("");
+          }}
+        />
+      )}
+      {deletingPaymentId !== null && (
+        <PaymentDeleteModal
+          t={t}
+          payment={paymentToDelete}
+          language={language}
+          linked={data.contractorEntries.some((entry) => entry.paymentId === deletingPaymentId)}
+          onClose={() => setDeletingPaymentId(null)}
+          onConfirm={() => {
+            if (!paymentToDelete) return;
+            const linked = data.contractorEntries.some((entry) => entry.paymentId === paymentToDelete.id);
+            setData((current) => removePayment(current, paymentToDelete.id));
+            setDeletingPaymentId(null);
+            if (linked) setBalanceReviewNeeded(true);
+            setToast(t(linked ? "linkedPaymentDeleted" : "paymentDeleted"));
           }}
         />
       )}
@@ -1269,6 +1327,10 @@ function ExpensesPage({
   totalPaid,
   today,
   onAction,
+  onEditPayment,
+  onDeletePayment,
+  balanceReviewNeeded,
+  onDismissBalanceReview,
 }: {
   t: Translate;
   language: Language;
@@ -1277,6 +1339,10 @@ function ExpensesPage({
   totalPaid: number;
   today: string;
   onAction: (action: ModalAction) => void;
+  onEditPayment: (payment: Payment) => void;
+  onDeletePayment: (payment: Payment) => void;
+  balanceReviewNeeded: boolean;
+  onDismissBalanceReview: () => void;
 }) {
   const [view, setView] = useState<"expenses" | "payments">("expenses");
   const contractorEntries = [...data.contractorEntries].sort((a, b) =>
@@ -1303,6 +1369,15 @@ function ExpensesPage({
         <MiniMetric label={t("amountPaidLabel")} value={totalPaid} language={language} />
       </div>
       <p className="field-hint">{t("expensePaymentHint")}</p>
+      {balanceReviewNeeded && (
+        <div className="panel balance-review" role="alert">
+          <p>{t("reviewContractorBalance")}</p>
+          <div className="payment-actions">
+            <button type="button" className="outline-button" onClick={() => onAction("contractor")}>{t("contractorUpdateAdvance")}</button>
+            <button type="button" className="outline-button" onClick={onDismissBalanceReview}>{t("dismiss")}</button>
+          </div>
+        </div>
+      )}
       <ContractorAdvances data={data} t={t} today={today} onAction={onAction} />
       {(contractorEntries.length > 0 || data.contractorLabour.length > 0) && (
         <section className="panel contractor-history">
@@ -1383,22 +1458,32 @@ function ExpensesPage({
         ) : data.payments.length ? (
           <div className="record-list roomy">
             {data.payments.map((payment) => (
-              <div className="record-row" key={payment.id}>
-                <span className="record-icon payment"><Banknote size={19} /></span>
-                <div className="record-copy">
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-                    <strong>{payment.person}</strong>
-                    {payment.advance && (
-                      <span className="advance-badge">{t("legacyAdvanceLabel")}</span>
+              <div className="payment-record" key={payment.id}>
+                <div className="record-row">
+                  <span className="record-icon payment"><Banknote size={19} /></span>
+                  <div className="record-copy">
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
+                      <strong>{payment.person}</strong>
+                      {payment.advance && (
+                        <span className="advance-badge">{t("legacyAdvanceLabel")}</span>
+                      )}
+                    </div>
+                    <span>{t(payment.method as TranslationKey)} · {payment.date}</span>
+                    {payment.payer && <span>{t("payer")}: {payment.payer}</span>}
+                    {payment.description && (
+                      <p className="payment-description">{payment.description}</p>
                     )}
                   </div>
-                  <span>{t(payment.method as TranslationKey)} · {payment.date}</span>
-                  {payment.payer && <span>{t("payer")}: {payment.payer}</span>}
-                  {payment.description && (
-                    <p className="payment-description">{payment.description}</p>
-                  )}
+                  <strong className="record-amount">{formatMoney(payment.amount, language)}</strong>
                 </div>
-                <strong className="record-amount">{formatMoney(payment.amount, language)}</strong>
+                <div className="payment-actions">
+                  <button type="button" className="outline-button" onClick={() => onEditPayment(payment)} aria-label={`${t("editPayment")}: ${payment.person}, ${formatMoney(payment.amount, language)}`}>
+                    <Pencil size={16} /> {t("editPayment")}
+                  </button>
+                  <button type="button" className="outline-button" onClick={() => onDeletePayment(payment)} aria-label={`${t("deletePayment")}: ${payment.person}, ${formatMoney(payment.amount, language)}`}>
+                    <Trash2 size={16} /> {t("deletePayment")}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1880,8 +1965,55 @@ function MorePage({
   );
 }
 
-function PayerField({ t, required }: { t: Translate; required: boolean }) {
-  const [choice, setChoice] = useState("");
+function PaymentDeleteModal({
+  t,
+  payment,
+  language,
+  linked,
+  onClose,
+  onConfirm,
+}: {
+  t: Translate;
+  payment: Payment | undefined;
+  language: Language;
+  linked: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
+  return (
+    <div className="modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={dialogRef} className="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-payment-title" aria-describedby="delete-payment-description" tabIndex={-1}>
+        <div className="modal-heading">
+          <div><h2 id="delete-payment-title">{t("deletePayment")}</h2></div>
+          <button type="button" className="modal-close" onClick={onClose} aria-label={t("close")}><X size={20} /></button>
+        </div>
+        <div className="modal-form">
+          {payment ? (
+            <>
+              <p><strong>{payment.person} · {formatMoney(payment.amount, language)} · {payment.date}</strong></p>
+              <p id="delete-payment-description">{t(linked ? "deleteLinkedPaymentConfirm" : "deletePaymentConfirm")}</p>
+            </>
+          ) : <p id="delete-payment-description" role="alert">{t("paymentNoLongerExists")}</p>}
+          <div className="modal-actions">
+            <button type="button" className="outline-button" onClick={onClose}>{t("cancel")}</button>
+            <button type="button" className="btn btn-primary primary-button" disabled={!payment} onClick={onConfirm}>
+              <Trash2 size={18} /> {t("deletePayment")}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PayerField({ t, required, initial = "" }: { t: Translate; required: boolean; initial?: string }) {
+  const [choice, setChoice] = useState(
+    initial && !["Ak", "Varun", "Shivam"].includes(initial) ? "__other__" : initial,
+  );
   return (
     <>
       <label className="field">
@@ -1897,7 +2029,7 @@ function PayerField({ t, required }: { t: Translate; required: boolean }) {
       {choice === "__other__" && (
         <label className="field">
           <span>{t("payerOtherName")}</span>
-          <input name="payerOther" type="text" maxLength={200} required />
+          <input name="payerOther" type="text" maxLength={200} defaultValue={["Ak", "Varun", "Shivam"].includes(initial) ? "" : initial} required />
         </label>
       )}
     </>
@@ -1908,6 +2040,8 @@ function ActionModal({
   action,
   t,
   data,
+  editingPayment,
+  paymentChanged,
   busy,
   error,
   onSubmit,
@@ -1917,6 +2051,8 @@ function ActionModal({
   action: Exclude<ModalAction, null>;
   t: Translate;
   data: ProjectState;
+  editingPayment?: Payment;
+  paymentChanged: boolean;
   busy: boolean;
   error: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -1929,6 +2065,7 @@ function ActionModal({
   const titleByAction: Record<Exclude<ModalAction, null>, TranslationKey> = {
     expense: "addExpense",
     payment: "givePayment",
+    editPayment: "editPayment",
     contractor: "contractorPayment",
     attendance: "laborArrived",
     material: "materialArrived",
@@ -1944,10 +2081,10 @@ function ActionModal({
       <input name={name} type="text" placeholder={placeholder} required />
     </label>
   );
-  const dateField = (limitToToday = false) => (
+  const dateField = (limitToToday = false, initial?: string) => (
     <label className="field">
       <span>{t("date")}</span>
-      <input name="date" type="date" defaultValue={todayValue()} max={limitToToday ? todayValue() : undefined} required />
+      <input name="date" type="date" defaultValue={initial ?? todayValue()} max={limitToToday ? todayValue() : undefined} required />
     </label>
   );
   const amountField = (initial?: number) => (
@@ -1977,7 +2114,7 @@ function ActionModal({
           <div>
             <span className="modal-icon">
               {action === "expense" ? <ReceiptText size={21} /> :
-                action === "payment" || action === "contractor" ? <Banknote size={21} /> :
+                action === "payment" || action === "editPayment" || action === "contractor" ? <Banknote size={21} /> :
                   action === "attendance" ? <HardHat size={21} /> :
                     action === "material" ? <Package size={21} /> :
                       action === "photo" ? <Camera size={21} /> :
@@ -2003,34 +2140,45 @@ function ActionModal({
               {dateField()}
             </>
           )}
-          {action === "payment" && (
+          {(action === "payment" || (action === "editPayment" && editingPayment)) && (
             <>
               <p className="field-hint">{t("paymentEntryHint")}</p>
-              <p className="field-hint">{t("contractorGoToForm")}</p>
-              <button type="button" className="outline-button" onClick={() => onAction("contractor")}>
-                {t("contractorPayment")}
-              </button>
+              {action === "payment" ? (
+                <>
+                  <p className="field-hint">{t("contractorGoToForm")}</p>
+                  <button type="button" className="outline-button" onClick={() => onAction("contractor")}>
+                    {t("contractorPayment")}
+                  </button>
+                </>
+              ) : editingPayment && data.contractorEntries.some((entry) => entry.paymentId === editingPayment.id) && (
+                <p className="field-hint">{t("linkedPaymentEditHint")}</p>
+              )}
               <label className="field">
                 <span>{t("paidTo")}</span>
-                <input name="title" type="text" required />
+                <input name="title" type="text" defaultValue={editingPayment?.person} required />
               </label>
-              <PayerField t={t} required />
-              {amountField()}
+              <PayerField t={t} required={action === "payment"} initial={editingPayment?.payer} />
+              {amountField(editingPayment?.amount)}
               <label className="field">
                 <span>{t("recordDescription")}</span>
-                <textarea name="description" rows={2} />
+                <textarea name="description" rows={2} defaultValue={editingPayment?.description} />
               </label>
               <label className="field">
                 <span>{t("paymentMethod")}</span>
-                <select name="method" defaultValue="upi">
+                <select name="method" defaultValue={editingPayment?.method ?? "upi"}>
+                  {editingPayment && !["cash", "upi", "bank", "cheque", "other"].includes(editingPayment.method) && (
+                    <option value={editingPayment.method}>{editingPayment.method}</option>
+                  )}
                   {(["cash", "upi", "bank", "cheque", "other"] as const).map((method) => (
                     <option key={method} value={method}>{t(method)}</option>
                   ))}
                 </select>
               </label>
-              {dateField()}
+              {dateField(false, editingPayment?.date)}
             </>
           )}
+          {action === "editPayment" && !editingPayment && <p className="form-error" role="alert">{t("paymentNoLongerExists")}</p>}
+          {action === "editPayment" && paymentChanged && <p className="form-error" role="alert">{t("paymentChangedElsewhere")}</p>}
           {action === "contractor" && (
             <>
               <p className="field-hint">{t("contractorFixedName")}</p>
@@ -2175,7 +2323,7 @@ function ActionModal({
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions">
             <button type="button" className="outline-button" onClick={onClose}>{t("cancel")}</button>
-            <button type="submit" className="btn btn-primary primary-button" disabled={busy}>
+            <button type="submit" className="btn btn-primary primary-button" disabled={busy || (action === "editPayment" && (!editingPayment || paymentChanged))}>
               <Check size={18} /> {busy ? t("saving") : t("save")}
             </button>
           </div>

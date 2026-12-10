@@ -107,6 +107,11 @@ Contacts, map search, document storage and financial reports are implemented.
 The map uses OpenStreetMap/Nominatim search only after a person submits a
 search; place queries are sent to that provider.
 Payment-to-cost allocations and payment reversals are not implemented yet.
+Payments can be edited or deleted from **Costs → Payment history**. Deleting a
+payment also deletes any contractor update linked to it after confirmation.
+Editing a linked payment leaves the contractor update unchanged; other
+manually entered contractor balances are not recalculated in either case.
+Review the balance and enter a corrected update when needed.
 
 ### Contractor money and labour
 

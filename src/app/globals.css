@@ -2088,6 +2088,38 @@ a:focus-visible {
   flex-direction: column;
 }
 
+.payment-record {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.payment-record:last-child {
+  border-bottom: 0;
+}
+
+.payment-record .record-row {
+  border-bottom: 0;
+}
+
+.payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.payment-actions .outline-button {
+  min-height: 44px;
+}
+
+.balance-review {
+  margin: 12px 0;
+  padding: 16px;
+}
+
+.balance-review p {
+  margin: 0 0 12px;
+}
+
 .record-row {
   display: flex;
   min-height: 65px;

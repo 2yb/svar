@@ -19,7 +19,7 @@ export default function AnimatedNumber({
     let frame = 0;
     const started = performance.now();
     const tick = (now: number) => {
-      const progress = reduced.matches ? 1 : Math.min((now - started) / 200, 1);
+      const progress = reduced.matches ? 1 : Math.max(0, Math.min((now - started) / 200, 1));
       const next = progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3);
       current.current = next;
       setDisplay(next);
