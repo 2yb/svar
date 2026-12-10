@@ -33,6 +33,7 @@ import {
 } from "@/lib/construction-guide";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Language, TranslationKey } from "@/lib/translations";
+import AnimatedNumber from "@/app/components/animated-number";
 
 type Translate = (key: TranslationKey) => string;
 
@@ -388,7 +389,7 @@ export function ConstructionJourney({
           <p>{t("journeyHint")}</p>
         </div>
         <div className="journey-progress-orb">
-          <strong>{overall.percent === null ? "—" : `${overall.percent}%`}</strong>
+          <strong>{overall.percent === null ? "—" : <AnimatedNumber value={overall.percent} format={(number) => `${Math.round(number)}%`} />}</strong>
           <span>{t("physicalProgress")}</span>
         </div>
         <div className="journey-summary-bottom">

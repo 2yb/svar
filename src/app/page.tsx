@@ -67,6 +67,7 @@ import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
 import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
 import { useScrollReveal } from "@/app/hooks/use-scroll-reveal";
 import { useColorTheme } from "@/app/hooks/use-color-theme";
+import { useDialogFocus } from "@/app/hooks/use-dialog-focus";
 import {
   ContactsModule,
   DocumentsModule,
@@ -74,6 +75,7 @@ import {
   PlacesModule,
 } from "@/app/components/family-modules";
 import { ProjectAssistant } from "@/app/components/project-assistant";
+import AnimatedNumber from "@/app/components/animated-number";
 import {
   FamilyContact,
   FamilyDocument,
@@ -203,20 +205,17 @@ function PhotoLightbox({
   closeLabel: string;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
 
   return (
     <div
+      ref={dialogRef}
       className="photo-lightbox"
       role="dialog"
       aria-modal="true"
       aria-label={photo.title}
+      tabIndex={-1}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -253,6 +252,9 @@ export default function HomePage() {
   const background = useAnimatedBackground();
   const theme = useColorTheme();
   const introEnterRef = useRef<HTMLButtonElement>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(introRef, audio.showIntro);
+  const dialogOpen = audio.showIntro || modal !== null || selectedPhoto !== null;
 
   useEffect(() => {
     if (audio.ready && audio.showIntro) introEnterRef.current?.focus();
@@ -676,7 +678,7 @@ export default function HomePage() {
       <div className="ambient-wallpaper" data-animated={background.animated} data-visible={background.visible} aria-hidden="true">
         <span className="ambient-grid" />
       </div>
-      <aside className="sidebar" inert={audio.showIntro}>
+      <aside className="sidebar" inert={dialogOpen}>
         <div className="brand-wrap">
           <BrandMark />
           <span className="brand-tagline">{t("tagline")}</span>
@@ -712,7 +714,7 @@ export default function HomePage() {
         </div>
       </aside>
 
-      <section className="main-panel" inert={audio.showIntro}>
+      <section className="main-panel" inert={dialogOpen}>
         <header className="topbar">
           <button
             className="mobile-brand"
@@ -739,7 +741,7 @@ export default function HomePage() {
                 setData((current) => ({ ...current, language: nextLanguage }));
                 setTodayLabel(formatToday(nextLanguage));
               }}
-              aria-label={t("language")}
+              aria-label={`${t("language")}: ${language === "hi" ? t("hindi") : t("english")}`}
             >
               {language === "hi" ? t("hindi") : t("english")}
               <ChevronDown size={15} />
@@ -836,7 +838,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <nav className="mobile-nav" aria-label={t("menu")} inert={audio.showIntro}>
+      <nav className="mobile-nav" aria-label={t("menu")} inert={dialogOpen}>
         {tabItems.map((item) => (
           <button
             key={item.id}
@@ -880,7 +882,7 @@ export default function HomePage() {
       )}
       {audio.error && <div className="sound-error" role="status">{t("soundError")}</div>}
       {audio.showIntro && (
-        <div className="intro-screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+        <div ref={introRef} className="intro-screen" role="dialog" aria-modal="true" aria-labelledby="intro-title" tabIndex={-1}>
           <div className="intro-content">
             <BrandMark />
             <p className="intro-eyebrow">{t("tagline")}</p>
@@ -1311,8 +1313,8 @@ function ExpensesPage({
         }
       />
       <div className="ledger-summary-grid">
-        <MiniMetric label={t("amountSpentLabel")} value={formatMoney(totalSpent, language)} />
-        <MiniMetric label={t("amountPaidLabel")} value={formatMoney(totalPaid, language)} />
+        <MiniMetric label={t("amountSpentLabel")} value={totalSpent} language={language} />
+        <MiniMetric label={t("amountPaidLabel")} value={totalPaid} language={language} />
       </div>
       <p className="field-hint">{t("expensePaymentHint")}</p>
       <ContractorAdvances data={data} t={t} today={today} onAction={onAction} />
@@ -1431,16 +1433,20 @@ function ExpensesPage({
 function MiniMetric({
   label,
   value,
+  language,
   warning,
 }: {
   label: string;
-  value: string;
+  value: number;
+  language: Language;
   warning?: boolean;
 }) {
   return (
     <div className="mini-metric">
       <span>{label}</span>
-      <strong className={warning ? "amount-warning" : ""}>{value}</strong>
+      <strong className={warning ? "amount-warning" : ""}>
+        <AnimatedNumber value={value} format={(number) => formatMoney(number, language)} />
+      </strong>
     </div>
   );
 }
@@ -1845,7 +1851,7 @@ function MorePage({
         </div>
         {backgroundError && <p className="form-error" role="alert">{t("backgroundError")}</p>}
         <div className="setting-row">
-          <div><strong>{t("budget")}</strong><span>{data.budget === null ? t("budgetNotSet") : formatMoney(data.budget, language)}</span></div>
+          <div><strong>{t("budget")}</strong><span>{data.budget === null ? t("budgetNotSet") : <AnimatedNumber value={data.budget} format={(number) => formatMoney(number, language)} />}</span></div>
           <button className="outline-button" onClick={() => onAction("budget")}>
             {data.budget === null ? t("setBudget") : t("editBudget")}
           </button>
@@ -1942,6 +1948,8 @@ function ActionModal({
   onClose: () => void;
 }) {
   const [contractorPaid, setContractorPaid] = useState("");
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
   const titleByAction: Record<Exclude<ModalAction, null>, TranslationKey> = {
     expense: "addExpense",
     payment: "givePayment",
@@ -1988,7 +1996,7 @@ function ActionModal({
     <div className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <section ref={dialogRef} className="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabIndex={-1}>
         <div className="modal-heading">
           <div>
             <span className="modal-icon">

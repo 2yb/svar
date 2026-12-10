@@ -86,6 +86,10 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
   locally on each device.
 - Scroll reveals use native scroll timelines where available and an
   IntersectionObserver fallback elsewhere. Reduced-motion settings disable them.
+- Sheets and photo previews keep keyboard focus inside until closed, support
+  Escape and return focus to the control that opened them. Existing money and
+  progress figures animate on change, with their final values available to
+  assistive technology and reduced-motion preferences respected.
 
 ## Current scope
 

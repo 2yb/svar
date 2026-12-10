@@ -1512,6 +1512,10 @@ a:focus-visible {
   justify-self: start;
 }
 
+.project-assistant .btn {
+  min-height: 44px;
+}
+
 .project-assistant-actions {
   display: flex;
   align-items: center;
@@ -1791,7 +1795,7 @@ a:focus-visible {
 
 .soft-action {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -1866,7 +1870,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #97897b;
+  color: #74675b;
   font-size: 11px;
 }
 
@@ -1938,7 +1942,7 @@ a:focus-visible {
 }
 
 .site-today .soft-action {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 9px;
   font-size: 11px;
 }
@@ -1968,8 +1972,8 @@ a:focus-visible {
 
 .photo-add {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid #eadfce;
   border-radius: 10px;
@@ -2064,7 +2068,7 @@ a:focus-visible {
 
 .link-button {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 5px;
   padding: 0 2px;
@@ -2259,8 +2263,8 @@ a:focus-visible {
 .small-edit,
 .round-add {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid #e4e9e3;
   border-radius: 9px;
@@ -2438,7 +2442,7 @@ a:focus-visible {
 }
 
 .primary-button.secondary {
-  min-height: 42px;
+  min-height: 44px;
   background: #fff;
   color: var(--green);
 }
@@ -2549,7 +2553,7 @@ a:focus-visible {
 
 .segmented-control button {
   display: flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 7px;
   padding: 0 13px;
@@ -2835,7 +2839,7 @@ a:focus-visible {
 }
 
 .material-amount span {
-  color: #829087;
+  color: #5b6d61;
   font-size: 12px;
   font-weight: 500;
 }
@@ -2901,7 +2905,7 @@ a:focus-visible {
 }
 
 .project-details-card > .outline-button {
-  min-height: 39px;
+  min-height: 44px;
   padding: 0 11px;
   font-size: 12px;
 }
@@ -2982,7 +2986,8 @@ a:focus-visible {
 }
 
 .language-options button {
-  min-height: 34px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 6px;
@@ -3000,7 +3005,8 @@ a:focus-visible {
 }
 
 .setting-row .outline-button {
-  min-height: 39px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 11px;
   font-size: 12px;
 }
@@ -3339,7 +3345,8 @@ a:focus-visible {
 
   .mobile-brand {
     display: inline-flex;
-    min-width: 42px;
+    min-width: 44px;
+    min-height: 44px;
     align-items: center;
     padding: 0;
     border: 0;
@@ -3504,7 +3511,7 @@ a:focus-visible {
 
   .site-today .soft-action {
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     margin-left: 0;
     font-size: 13px;
   }
@@ -3560,7 +3567,7 @@ a:focus-visible {
   }
 
   .segmented-control button {
-    min-height: 39px;
+    min-height: 44px;
     flex: 1;
     justify-content: center;
     padding: 0 8px;
@@ -3664,6 +3671,7 @@ a:focus-visible {
   .mobile-nav button {
     display: flex;
     min-width: 0;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     flex-direction: column;
@@ -3987,8 +3995,8 @@ a:focus-visible {
 
 .journey-reorder button {
   display: grid;
-  width: 38px;
-  height: 35px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
   border-radius: 7px;
@@ -4010,7 +4018,7 @@ a:focus-visible {
 .journey-back {
   display: inline-flex;
   width: fit-content;
-  min-height: 43px;
+  min-height: 44px;
   align-items: center;
   gap: 7px;
   padding: 0 8px;
@@ -4426,7 +4434,7 @@ a:focus-visible {
   }
 
   .journey-tabs button {
-    min-height: 43px;
+    min-height: 44px;
     padding-right: 11px;
     padding-left: 11px;
     font-size: 12px;
@@ -4490,7 +4498,7 @@ a:focus-visible {
   }
 
   .journey-list-heading .outline-button {
-    min-height: 41px;
+    min-height: 44px;
     padding: 0 9px;
     font-size: 12px;
   }
@@ -4629,8 +4637,8 @@ a:focus-visible {
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -4647,15 +4655,15 @@ a:focus-visible {
 }
 
 .family-contact-actions .outline-button {
-  min-height: 42px;
+  min-height: 44px;
   text-decoration: none;
 }
 
 .icon-action {
   display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   place-items: center;
   border: 1px solid #e6e9e4;
   border-radius: 9px;
