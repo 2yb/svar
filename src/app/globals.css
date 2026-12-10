@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "@fontsource/manrope/latin-400.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+@import "@fontsource/noto-sans-devanagari/devanagari-400.css";
+@import "@fontsource/noto-sans-devanagari/devanagari-600.css";
+@import "@fontsource/noto-sans-devanagari/devanagari-700.css";
 @plugin "daisyui" {
   themes: false;
 }
@@ -33,24 +39,49 @@
 }
 
 :root {
-  --page: #faf4e9;
-  --surface: #fffdf8;
-  --surface-soft: #f3eadc;
-  --ink: #382f29;
-  --muted: #85786e;
-  --line: #eadfce;
-  --green: #64785d;
-  --green-deep: #455b43;
-  --green-soft: #edf1e8;
-  --orange: #c57b55;
+  --page: #f8f6f0;
+  --surface: #ffffff;
+  --surface-soft: #f0eee6;
+  --ink: #182c26;
+  --muted: #496158;
+  --line: #dedfd5;
+  --green: #285c4b;
+  --green-deep: #204c3e;
+  --green-soft: #e8f0ea;
+  --orange: #a04425;
   --red: #b94a43;
-  --shadow: 0 12px 34px rgb(102 73 47 / 7%);
+  --shadow: 0 10px 30px rgb(24 44 38 / 8%), 0 2px 6px rgb(24 44 38 / 4%);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --z-header: 10;
+  --z-navigation: 20;
+  --z-overlay: 30;
+  --z-toast: 40;
+  --motion-fast: 120ms;
+  --motion-normal: 200ms;
+  --motion-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --font-display: "Manrope", "Noto Sans Devanagari", sans-serif;
+  --font-body: "Noto Sans Devanagari", "Manrope", sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-display: clamp(1.875rem, 6vw, 3rem);
 }
 
 @theme inline {
   --color-background: var(--page);
   --color-foreground: var(--ink);
-  --font-sans: Arial, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+  --font-sans: var(--font-body);
 }
 
 * {
@@ -69,7 +100,7 @@ body {
     radial-gradient(ellipse at 92% 6%, rgb(238 217 183 / 20%) 0, transparent 26%),
     var(--page);
   color: var(--ink);
-  font-family: Arial, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
@@ -79,6 +110,12 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 button {
