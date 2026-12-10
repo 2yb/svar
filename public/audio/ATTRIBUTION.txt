@@ -1,4 +1,0 @@
-SVAR ambient loop (ambient.ogg and ambient.mp3)
-Original synthesized tones generated for SVAR; no third-party recording or sample.
-Dedicated to the public domain under CC0 1.0:
-https://creativecommons.org/publicdomain/zero/1.0/

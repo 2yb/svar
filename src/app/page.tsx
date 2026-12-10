@@ -26,8 +26,6 @@ import {
   Sparkles,
   Sun,
   Users,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -59,7 +57,7 @@ import {
   PublicSyncStatus,
   usePublicProjectSync,
 } from "@/app/hooks/use-public-project-sync";
-import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
+import { useIntro } from "@/app/hooks/use-intro";
 import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
 import { useScrollReveal } from "@/app/hooks/use-scroll-reveal";
 import { useColorTheme } from "@/app/hooks/use-color-theme";
@@ -251,17 +249,17 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
-  const audio = useAmbientAudio();
+  const intro = useIntro();
   const background = useAnimatedBackground();
   const theme = useColorTheme();
   const introEnterRef = useRef<HTMLButtonElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(introRef, audio.showIntro);
-  const dialogOpen = audio.showIntro || modal !== null || selectedPhoto !== null;
+  useDialogFocus(introRef, intro.showIntro);
+  const dialogOpen = intro.showIntro || modal !== null || selectedPhoto !== null;
 
   useEffect(() => {
-    if (audio.ready && audio.showIntro) introEnterRef.current?.focus();
-  }, [audio.ready, audio.showIntro]);
+    if (intro.ready && intro.showIntro) introEnterRef.current?.focus();
+  }, [intro.ready, intro.showIntro]);
 
   const language = data.language;
   const t = (key: TranslationKey) => translations[language][key];
@@ -750,15 +748,6 @@ export default function HomePage() {
               <ChevronDown size={15} />
             </button>
             <button
-              className="btn btn-ghost app-sound-button"
-              onClick={audio.toggle}
-              aria-label={t(audio.muted ? "unmuteSound" : "muteSound")}
-              aria-pressed={!audio.muted}
-              title={t(audio.muted ? "unmuteSound" : "muteSound")}
-            >
-              {audio.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
-            </button>
-            <button
               className="btn btn-ghost app-lock-button"
               onClick={() => void lockApp()}
               aria-label={t("lockApp")}
@@ -828,8 +817,6 @@ export default function HomePage() {
                 setData((current) => ({ ...current, documents }))
               }
               publicSyncStatus={publicSyncStatus}
-              soundMuted={audio.muted}
-              onToggleSound={audio.toggle}
               backgroundEnabled={background.enabled}
               backgroundError={background.error}
               onToggleBackground={background.toggle}
@@ -883,19 +870,15 @@ export default function HomePage() {
           {toast}
         </div>
       )}
-      {audio.error && <div className="sound-error" role="status">{t("soundError")}</div>}
-      {audio.showIntro && (
+      {intro.error && <div className="intro-error" role="status">{t("introError")}</div>}
+      {intro.showIntro && (
         <div ref={introRef} className="intro-screen" role="dialog" aria-modal="true" aria-labelledby="intro-title" tabIndex={-1}>
           <div className="intro-content">
             <BrandMark />
             <p className="intro-eyebrow">{t("tagline")}</p>
             <h1 id="intro-title">{t("introDescription")}</h1>
-            <button ref={introEnterRef} className="primary-button intro-enter" disabled={!audio.ready} onClick={audio.enter}>
+            <button ref={introEnterRef} className="primary-button intro-enter" disabled={!intro.ready} onClick={intro.enter}>
               {t("tapToEnter")} <ArrowRight size={19} />
-            </button>
-            <button className="intro-sound" disabled={!audio.ready} onClick={audio.toggle}>
-              {audio.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
-              {t(audio.muted ? "soundOff" : "soundOn")}
             </button>
           </div>
         </div>
@@ -1713,8 +1696,6 @@ function MorePage({
   onChangePlaces,
   onChangeDocuments,
   publicSyncStatus,
-  soundMuted,
-  onToggleSound,
   backgroundEnabled,
   backgroundError,
   onToggleBackground,
@@ -1731,8 +1712,6 @@ function MorePage({
   onChangePlaces: (places: SavedPlace[]) => void;
   onChangeDocuments: (documents: FamilyDocument[]) => void;
   publicSyncStatus: PublicSyncStatus;
-  soundMuted: boolean;
-  onToggleSound: () => void;
   backgroundEnabled: boolean;
   backgroundError: boolean;
   onToggleBackground: () => void;
@@ -1840,12 +1819,6 @@ function MorePage({
           </button>
         </div>
         {themeError && <p className="form-error" role="alert">{t("themeError")}</p>}
-        <div className="setting-row">
-          <div><strong>{t("soundSetting")}</strong><span>{t(soundMuted ? "soundOff" : "soundOn")}</span></div>
-          <button className="outline-button" onClick={onToggleSound} aria-pressed={!soundMuted}>
-            {t(soundMuted ? "unmuteSound" : "muteSound")}
-          </button>
-        </div>
         <div className="setting-row">
           <div><strong>{t("animatedBackground")}</strong><span>{t(backgroundEnabled ? "backgroundOn" : "backgroundOff")}</span></div>
           <button className="outline-button" onClick={onToggleBackground} aria-pressed={backgroundEnabled}>

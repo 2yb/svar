@@ -523,20 +523,7 @@ a:focus-visible {
   background: #e8f0ea;
 }
 
-.intro-sound {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 8px;
-  margin: 14px auto 0;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: #f8f6f0;
-  cursor: pointer;
-}
-
-.sound-error {
+.intro-error {
   position: fixed;
   z-index: 51;
   right: 12px;
@@ -800,8 +787,7 @@ a:focus-visible {
   gap: 14px;
 }
 
-.app-lock-button,
-.app-sound-button {
+.app-lock-button {
   width: 44px;
   min-height: 44px;
   padding: 0;
