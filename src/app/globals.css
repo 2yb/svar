@@ -37,6 +37,35 @@
   --depth: 1;
   --noise: 0;
 }
+@plugin "daisyui/theme" {
+  name: "svar-dark";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #1c3029;
+  --color-base-200: #152720;
+  --color-base-300: #30483c;
+  --color-base-content: #f5f6ef;
+  --color-primary: #a9d8bd;
+  --color-primary-content: #10231a;
+  --color-secondary: #ffbd99;
+  --color-secondary-content: #302015;
+  --color-accent: #e8c781;
+  --color-accent-content: #302015;
+  --color-neutral: #30483c;
+  --color-neutral-content: #f5f6ef;
+  --color-success: #a9d8bd;
+  --color-success-content: #10231a;
+  --color-warning: #e8c781;
+  --color-warning-content: #302015;
+  --color-error: #ffb4a9;
+  --color-error-content: #43150f;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --depth: 1;
+  --noise: 0;
+}
 
 :root {
   --page: #f8f6f0;
@@ -841,11 +870,10 @@ a:focus-visible {
   }
 
   .scroll-reveal {
-    transition: opacity var(--motion-slow) var(--ease-standard), transform var(--motion-slow) var(--ease-standard);
+    transition: transform var(--motion-slow) var(--ease-standard);
   }
 
   .scroll-reveal.reveal-pending:not(:focus-within) {
-    opacity: 0;
     transform: translateY(12px);
   }
 
@@ -880,8 +908,8 @@ a:focus-visible {
 }
 
 @keyframes section-reveal {
-  from { opacity: 0.6; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(12px); }
+  to { transform: translateY(0); }
 }
 
 @keyframes hero-parallax {
@@ -1757,7 +1785,7 @@ a:focus-visible {
 
 .home-story-empty p {
   margin: 6px 0 0;
-  color: #8d7f72;
+  color: #6f5f50;
   font-size: 13px;
 }
 
@@ -1885,7 +1913,7 @@ a:focus-visible {
 
 .site-summary-label p {
   margin: 0;
-  color: #8b7962;
+  color: #6b5945;
   font-size: 11px;
 }
 
@@ -2001,7 +2029,7 @@ a:focus-visible {
   border: 1px dashed #dfcfb7;
   border-radius: 11px;
   background: #fffcf6;
-  color: #85735f;
+  color: #786651;
   cursor: pointer;
   font-size: 12px;
   text-align: left;
@@ -2342,7 +2370,7 @@ a:focus-visible {
 .eyebrow {
   display: block;
   margin-bottom: 7px;
-  color: #828e85;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -2500,7 +2528,7 @@ a:focus-visible {
 }
 
 .mini-metric span {
-  color: #7d8981;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -2528,7 +2556,7 @@ a:focus-visible {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #737f76;
+  color: var(--muted);
   cursor: pointer;
   font-size: 13px;
 }
@@ -2557,7 +2585,7 @@ a:focus-visible {
   padding: 12px 14px;
   border-radius: 9px;
   background: #eef3ef;
-  color: #65796c;
+  color: #4c6154;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -2795,7 +2823,7 @@ a:focus-visible {
 
 .material-note p {
   margin: 0;
-  color: #66766b;
+  color: #4a6053;
   font-size: 13px;
   line-height: 1.55;
 }
@@ -2833,7 +2861,7 @@ a:focus-visible {
 
 .settings-heading p {
   margin: 5px 0 0;
-  color: #879189;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -2959,7 +2987,7 @@ a:focus-visible {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #768178;
+  color: var(--muted);
   cursor: pointer;
   font-size: 12px;
 }
@@ -3034,7 +3062,7 @@ a:focus-visible {
 }
 
 .secondary-tile-text span {
-  color: #8a948c;
+  color: var(--muted);
   font-size: 11px;
   line-height: 1.35;
 }
@@ -3216,7 +3244,7 @@ a:focus-visible {
 
 .field-hint {
   margin: -4px 0 0;
-  color: #7d8981;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -3842,7 +3870,7 @@ a:focus-visible {
 
 .journey-note-card p {
   margin: 4px 0 0;
-  color: #77776b;
+  color: #6d6d60;
   font-size: 13px;
   line-height: 1.55;
 }
@@ -4869,6 +4897,115 @@ a:focus-visible {
 
   .document-card {
     flex-wrap: wrap;
+  }
+}
+
+@media screen {
+  .app-shell[data-theme="svar-dark"] {
+    --page: #101e1a;
+    --surface: #1c3029;
+    --surface-soft: #263d33;
+    --ink: #f5f6ef;
+    --muted: #b6c8bd;
+    --line: #40594c;
+    --green: #a9d8bd;
+    --green-deep: #b6dfc5;
+    --green-soft: #263d33;
+    --orange: #ffbd99;
+    --red: #ffb4a9;
+    --shadow: 0 10px 30px rgb(0 0 0 / 20%);
+    background: var(--page);
+    color: var(--ink);
+    color-scheme: dark;
+  }
+
+  [data-theme="svar-dark"] .sidebar,
+  [data-theme="svar-dark"] .topbar,
+  [data-theme="svar-dark"] .mobile-nav {
+    border-color: var(--line);
+    background: rgb(16 30 26 / 96%);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.project-switcher, .project-avatar, .project-details-logo, .language-toggle, .mini-metric, .secondary-tile, .ledger-strip, .project-assistant-list, .project-assistant-message, .segmented-control, .language-options, .icon-action, .place-result, .journey-progress-orb) {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.side-nav-item:hover, .side-nav-item.active, .settings-link:hover, .segmented-control button.selected, .language-options button.chosen) {
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] .mobile-nav button.active::before {
+    background: var(--surface-soft);
+  }
+
+  [data-theme="svar-dark"] :is(.side-nav-item, .settings-link, .topbar-project, .brand-tagline, .nav-caption, .eyebrow, .mini-metric span, .secondary-tile-text span, .field-hint, .contractor-advance-row span, .contractor-history-entry span, .record-copy .payment-description, .home-story-empty p, .update-meta, .settings-heading p, .timeline-content span, .muted-paragraph, .material-amount span, .budget-history-row span, .project-assistant-disclaimer, .project-assistant-evidence, .project-assistant-owner, .project-assistant-audio-label, .segmented-control button, .language-options button) {
+    color: var(--muted);
+  }
+
+  [data-theme="svar-dark"] :is(.project-copy strong, .settings-heading h2, .home-story-empty strong, .home-update strong, .site-photo-heading strong, .record-amount, .amount-normal, .material-amount, .budget-history h3, .budget-history-row strong, .project-assistant-summary-text, .project-assistant-list h4, .project-assistant-list li, .project-assistant-evidence strong, .project-assistant-message > p) {
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.primary-button, .primary-button:hover) {
+    color: #10231a;
+  }
+
+  [data-theme="svar-dark"] :is(.primary-button.secondary, .outline-button) {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.primary-button.secondary:hover, .outline-button:hover, .secondary-tile:hover, .icon-action:hover, .place-result:hover) {
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.journey-summary, .journey-detail-hero, .work-feature-card, .material-note, .today-worker-card) {
+    border-color: var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.journey-summary-bottom, .work-feature-copy > span, .work-feature-copy p, .material-note p, .today-worker-card > div span) {
+    color: var(--muted);
+  }
+
+  [data-theme="svar-dark"] :is(.worker-count, .journey-stage-percent) {
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] :is(.journey-stage-number, .empty-action, .journey-reorder button:hover:not(:disabled)) {
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] .project-assistant-message.user {
+    background: var(--surface-soft);
+  }
+
+  [data-theme="svar-dark"] .amount-input,
+  [data-theme="svar-dark"] .field input,
+  [data-theme="svar-dark"] .field select,
+  [data-theme="svar-dark"] .field textarea {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  [data-theme="svar-dark"] .ambient-wallpaper {
+    background: radial-gradient(ellipse at 85% 4%, rgb(101 153 115 / 12%), transparent 48%);
+  }
+
+  [data-theme="svar-dark"] .ambient-grid {
+    opacity: 0.6;
+    background-image:
+      linear-gradient(rgb(169 216 189 / 12%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(169 216 189 / 12%) 1px, transparent 1px);
   }
 }
 

@@ -82,6 +82,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
   reduced motion, supported data-saving signals and low-end devices, and pauses
   while the app is hidden. Low battery is checked where the browser exposes it;
   browsers do not universally expose the operating system's battery-saver mode.
+- Settings also switches between light and dark themes; the choice is stored
+  locally on each device.
 - Scroll reveals use native scroll timelines where available and an
   IntersectionObserver fallback elsewhere. Reduced-motion settings disable them.
 

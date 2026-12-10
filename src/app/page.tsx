@@ -66,6 +66,7 @@ import {
 import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
 import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
 import { useScrollReveal } from "@/app/hooks/use-scroll-reveal";
+import { useColorTheme } from "@/app/hooks/use-color-theme";
 import {
   ContactsModule,
   DocumentsModule,
@@ -250,6 +251,7 @@ export default function HomePage() {
   const [formBusy, setFormBusy] = useState(false);
   const audio = useAmbientAudio();
   const background = useAnimatedBackground();
+  const theme = useColorTheme();
   const introEnterRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -670,7 +672,7 @@ export default function HomePage() {
   ];
 
   return (
-    <main className="app-shell" data-theme="svar">
+    <main className="app-shell" data-theme={theme.dark ? "svar-dark" : "svar"}>
       <div className="ambient-wallpaper" data-animated={background.animated} data-visible={background.visible} aria-hidden="true">
         <span className="ambient-grid" />
       </div>
@@ -715,7 +717,7 @@ export default function HomePage() {
           <button
             className="mobile-brand"
             onClick={() => changeTab("home")}
-            aria-label={t("home")}
+            aria-label={`SVAR — ${t("home")}`}
           >
             <BrandMark />
           </button>
@@ -826,6 +828,9 @@ export default function HomePage() {
               backgroundEnabled={background.enabled}
               backgroundError={background.error}
               onToggleBackground={background.toggle}
+              darkTheme={theme.dark}
+              themeError={theme.error}
+              onToggleTheme={theme.toggle}
             />
           )}
         </div>
@@ -1704,6 +1709,9 @@ function MorePage({
   backgroundEnabled,
   backgroundError,
   onToggleBackground,
+  darkTheme,
+  themeError,
+  onToggleTheme,
 }: {
   t: Translate;
   language: Language;
@@ -1719,6 +1727,9 @@ function MorePage({
   backgroundEnabled: boolean;
   backgroundError: boolean;
   onToggleBackground: () => void;
+  darkTheme: boolean;
+  themeError: boolean;
+  onToggleTheme: () => void;
 }) {
   const [section, setSection] = useState<
     "settings" | "contacts" | "map" | "documents" | "reports"
@@ -1813,6 +1824,13 @@ function MorePage({
             <button className={language === "en" ? "chosen" : ""} onClick={() => onChangeLanguage("en")}>{t("english")}</button>
           </div>
         </div>
+        <div className="setting-row">
+          <div><strong>{t("colorTheme")}</strong><span>{t(darkTheme ? "darkTheme" : "lightTheme")}</span></div>
+          <button className="outline-button" onClick={onToggleTheme} aria-label={t(darkTheme ? "useLightTheme" : "useDarkTheme")} aria-pressed={darkTheme}>
+            {t(darkTheme ? "lightTheme" : "darkTheme")}
+          </button>
+        </div>
+        {themeError && <p className="form-error" role="alert">{t("themeError")}</p>}
         <div className="setting-row">
           <div><strong>{t("soundSetting")}</strong><span>{t(soundMuted ? "soundOff" : "soundOn")}</span></div>
           <button className="outline-button" onClick={onToggleSound} aria-pressed={!soundMuted}>
