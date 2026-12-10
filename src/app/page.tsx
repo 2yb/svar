@@ -63,6 +63,7 @@ import {
   usePublicProjectSync,
 } from "@/app/hooks/use-public-project-sync";
 import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
+import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
 import {
   ContactsModule,
   DocumentsModule,
@@ -243,6 +244,7 @@ export default function HomePage() {
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
   const audio = useAmbientAudio();
+  const background = useAnimatedBackground();
   const introEnterRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -663,15 +665,8 @@ export default function HomePage() {
 
   return (
     <main className="app-shell" data-theme="svar">
-      <div className="ambient-wallpaper" aria-hidden="true">
-        <span className="ambient-glow glow-warm" />
-        <span className="ambient-glow glow-green" />
-        <span className="ambient-glow glow-sky" />
-        <span className="ambient-ring ring-one" />
-        <span className="ambient-ring ring-two" />
-        <span className="ambient-speck speck-one" />
-        <span className="ambient-speck speck-two" />
-        <span className="ambient-speck speck-three" />
+      <div className="ambient-wallpaper" data-animated={background.animated} data-visible={background.visible} aria-hidden="true">
+        <span className="ambient-grid" />
       </div>
       <aside className="sidebar" inert={audio.showIntro}>
         <div className="brand-wrap">
@@ -820,6 +815,9 @@ export default function HomePage() {
               publicSyncStatus={publicSyncStatus}
               soundMuted={audio.muted}
               onToggleSound={audio.toggle}
+              backgroundEnabled={background.enabled}
+              backgroundError={background.error}
+              onToggleBackground={background.toggle}
             />
           )}
         </div>
@@ -1695,6 +1693,9 @@ function MorePage({
   publicSyncStatus,
   soundMuted,
   onToggleSound,
+  backgroundEnabled,
+  backgroundError,
+  onToggleBackground,
 }: {
   t: Translate;
   language: Language;
@@ -1707,6 +1708,9 @@ function MorePage({
   publicSyncStatus: PublicSyncStatus;
   soundMuted: boolean;
   onToggleSound: () => void;
+  backgroundEnabled: boolean;
+  backgroundError: boolean;
+  onToggleBackground: () => void;
 }) {
   const [section, setSection] = useState<
     "settings" | "contacts" | "map" | "documents" | "reports"
@@ -1807,6 +1811,13 @@ function MorePage({
             {t(soundMuted ? "unmuteSound" : "muteSound")}
           </button>
         </div>
+        <div className="setting-row">
+          <div><strong>{t("animatedBackground")}</strong><span>{t(backgroundEnabled ? "backgroundOn" : "backgroundOff")}</span></div>
+          <button className="outline-button" onClick={onToggleBackground} aria-pressed={backgroundEnabled}>
+            {t(backgroundEnabled ? "backgroundOff" : "backgroundOn")}
+          </button>
+        </div>
+        {backgroundError && <p className="form-error" role="alert">{t("backgroundError")}</p>}
         <div className="setting-row">
           <div><strong>{t("budget")}</strong><span>{data.budget === null ? t("budgetNotSet") : formatMoney(data.budget, language)}</span></div>
           <button className="outline-button" onClick={() => onAction("budget")}>

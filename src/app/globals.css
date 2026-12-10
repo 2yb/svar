@@ -516,84 +516,31 @@ a:focus-visible {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  background: radial-gradient(ellipse at 85% 4%, rgb(181 203 181 / 20%), transparent 48%);
 }
 
-.ambient-glow {
+.ambient-grid {
   position: absolute;
+  inset: -32px;
   display: block;
-  border-radius: 50%;
-  filter: blur(2px);
-  will-change: transform;
+  background-image:
+    linear-gradient(rgb(40 92 75 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(40 92 75 / 5%) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, #000, transparent 70%);
 }
 
-.glow-warm {
-  top: -190px;
-  right: 4%;
-  width: 440px;
-  height: 440px;
-  background: radial-gradient(circle, rgb(227 177 127 / 21%), rgb(227 177 127 / 0%) 70%);
-  animation: wallpaper-drift 29s ease-in-out infinite alternate;
+.ambient-wallpaper[data-animated="true"] .ambient-grid {
+  animation: wallpaper-drift 40s steps(60, end) infinite alternate;
 }
 
-.glow-green {
-  bottom: 4%;
-  left: 18%;
-  width: 380px;
-  height: 380px;
-  background: radial-gradient(circle, rgb(140 174 145 / 16%), rgb(140 174 145 / 0%) 72%);
-  animation: wallpaper-drift 34s ease-in-out infinite alternate-reverse;
+.ambient-wallpaper[data-visible="false"] .ambient-grid {
+  animation-play-state: paused;
 }
-
-.glow-sky {
-  top: 38%;
-  right: 24%;
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, rgb(151 191 194 / 13%), rgb(151 191 194 / 0%) 72%);
-  animation: wallpaper-drift 38s ease-in-out infinite alternate;
-}
-
-.ambient-ring {
-  position: absolute;
-  display: block;
-  border: 1px solid rgb(147 129 103 / 10%);
-  border-radius: 50%;
-  animation: wallpaper-drift 32s ease-in-out infinite alternate;
-}
-
-.ring-one {
-  top: 21%;
-  left: -100px;
-  width: 230px;
-  height: 230px;
-}
-
-.ring-two {
-  right: -135px;
-  bottom: 13%;
-  width: 310px;
-  height: 310px;
-  animation-delay: -8s;
-}
-
-.ambient-speck {
-  position: absolute;
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgb(191 143 97 / 26%);
-  box-shadow: 0 0 0 6px rgb(191 143 97 / 6%);
-  animation: bubble-float 8s ease-in-out infinite;
-}
-
-.speck-one { top: 24%; left: 36%; }
-.speck-two { top: 68%; right: 13%; width: 6px; height: 6px; animation-delay: -3s; }
-.speck-three { bottom: 15%; left: 57%; width: 5px; height: 5px; animation-delay: -5s; }
 
 @keyframes wallpaper-drift {
-  from { transform: translate3d(-12px, -8px, 0) scale(0.96); }
-  to { transform: translate3d(18px, 16px, 0) scale(1.05); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(20px, 20px, 0); }
 }
 
 .sidebar {
@@ -4885,6 +4832,10 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ambient-grid {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
