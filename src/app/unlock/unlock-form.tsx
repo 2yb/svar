@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default function UnlockForm({ configured }: { configured: boolean }) {
   const [pin, setPin] = useState("");
@@ -83,7 +83,7 @@ export default function UnlockForm({ configured }: { configured: boolean }) {
       >
         <span>{busy ? "Checking your PIN…" : "Unlock my space"}</span>
         {busy
-          ? <LoaderCircle aria-hidden="true" className="unlock-spinner" size={19} />
+          ? <span aria-hidden="true" className="loading-skeleton" />
           : <ArrowRight aria-hidden="true" size={19} />}
       </button>
     </form>

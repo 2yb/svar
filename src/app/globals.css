@@ -366,14 +366,19 @@ a:focus-visible {
   opacity: 0.52;
 }
 
-.unlock-spinner {
-  animation: unlock-spin 900ms linear infinite;
+.loading-skeleton {
+  display: inline-block;
+  width: 20px;
+  height: 12px;
+  flex: 0 0 20px;
+  border-radius: 6px;
+  background: currentColor;
+  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
-@keyframes unlock-spin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes skeleton-pulse {
+  from { opacity: 0.3; }
+  to { opacity: 0.8; }
 }
 
 .unlock-footnote {
@@ -416,10 +421,6 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .unlock-spinner {
-    animation-duration: 2s;
-  }
-
   .unlock-form .unlock-submit,
   .unlock-pin-control {
     transition: none;
@@ -834,6 +835,11 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active,
+  a:active {
+    scale: 0.98;
+  }
+
   .scroll-reveal {
     transition: opacity var(--motion-slow) var(--ease-standard), transform var(--motion-slow) var(--ease-standard);
   }
@@ -895,12 +901,12 @@ a:focus-visible {
   grid-template-columns: minmax(0, 1.06fr) minmax(270px, 0.94fr);
   overflow: hidden;
   padding: 30px 38px;
-  border: 1px solid #ead8ba;
-  border-radius: 24px;
+  border: 1px solid #35594b;
+  border-radius: var(--radius-xl);
   background:
-    radial-gradient(ellipse at 79% 53%, rgb(255 246 216 / 96%) 0, rgb(255 246 216 / 0%) 33%),
-    #f3e7d2;
-  box-shadow: 0 14px 34px rgb(124 88 49 / 8%);
+    radial-gradient(ellipse at 80% 75%, rgb(127 168 139 / 20%) 0, transparent 50%),
+    #203d32;
+  box-shadow: 0 16px 38px rgb(24 44 38 / 16%);
 }
 
 .home-hero::before {
@@ -909,7 +915,7 @@ a:focus-visible {
   right: 14%;
   width: 330px;
   height: 330px;
-  border: 1px solid rgb(187 145 99 / 14%);
+  border: 1px solid rgb(240 246 235 / 13%);
   border-radius: 50%;
   content: "";
 }
@@ -927,20 +933,20 @@ a:focus-visible {
   align-items: center;
   gap: 7px;
   padding: 0 10px;
-  border: 1px solid rgb(193 147 91 / 22%);
+  border: 1px solid rgb(248 246 240 / 30%);
   border-radius: 999px;
-  background: rgb(255 251 239 / 70%);
-  color: #876847;
+  background: rgb(16 30 26 / 40%);
+  color: #f8f6f0;
   font-size: 12px;
 }
 
 .hero-date svg {
-  color: #c7884d;
+  color: #f1c89d;
 }
 
 .hero-greeting {
   margin: 17px 0 4px;
-  color: #856744;
+  color: #c8d9cb;
   font-size: 14px;
   font-weight: 600;
 }
@@ -948,7 +954,7 @@ a:focus-visible {
 .hero-copy h1 {
   max-width: 530px;
   margin: 0;
-  color: #493c31;
+  color: #f8f6f0;
   font-size: clamp(28px, 3.2vw, 40px);
   font-weight: 750;
   letter-spacing: -0.04em;
@@ -958,7 +964,7 @@ a:focus-visible {
 .hero-subtitle {
   max-width: 440px;
   margin: 10px 0 0;
-  color: #806f5d;
+  color: #d3e2d5;
   font-size: 15px;
   line-height: 1.55;
 }
@@ -990,12 +996,12 @@ a:focus-visible {
 }
 
 .hero-project strong {
-  color: #54473b;
+  color: #f8f6f0;
   font-size: 13px;
 }
 
 .hero-project small {
-  color: #887b6d;
+  color: #d3e2d5;
   font-size: 11px;
 }
 
@@ -1296,7 +1302,7 @@ a:focus-visible {
 .section-heading h2,
 .panel-heading h2 {
   margin: 0;
-  color: #40372e;
+  color: var(--ink);
   font-size: 17px;
   font-weight: 700;
 }
@@ -1304,7 +1310,7 @@ a:focus-visible {
 .section-heading p,
 .panel-heading p {
   margin: 5px 0 0;
-  color: #928477;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -1321,8 +1327,8 @@ a:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border: 1px solid #eadfce;
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   cursor: pointer;
   font-size: 14px;
@@ -1405,7 +1411,7 @@ a:focus-visible {
 }
 
 .home-highlight-label {
-  color: #7d8981;
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -1416,7 +1422,7 @@ a:focus-visible {
 
 .home-highlight p {
   margin: 0;
-  color: #657168;
+  color: var(--muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -1433,6 +1439,7 @@ a:focus-visible {
   gap: 16px;
   margin-top: 22px;
   padding: 20px;
+  border-top: 3px solid var(--green);
 }
 
 .project-assistant-heading {
@@ -1484,14 +1491,6 @@ a:focus-visible {
   gap: 8px 14px;
 }
 
-.project-assistant-spinner {
-  animation: project-assistant-spin 1s linear infinite;
-}
-
-@keyframes project-assistant-spin {
-  to { transform: rotate(360deg); }
-}
-
 .project-assistant-summary {
   display: grid;
   gap: 12px;
@@ -1511,7 +1510,7 @@ a:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0;
-  color: #40372e;
+  color: var(--ink);
   font-size: 16px;
 }
 
@@ -2107,7 +2106,7 @@ a:focus-visible {
 
 .record-copy span {
   overflow: hidden;
-  color: #89928b;
+  color: var(--muted);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2173,13 +2172,13 @@ a:focus-visible {
 .empty-state p {
   max-width: 280px;
   margin: 5px 0 0;
-  color: #8a948d;
+  color: var(--muted);
   font-size: 12px;
 }
 
 .empty-action {
   display: inline-flex;
-  min-height: 38px;
+  min-height: 44px;
   align-items: center;
   gap: 5px;
   margin-top: 11px;
@@ -2349,14 +2348,14 @@ a:focus-visible {
 
 .page-heading h1 {
   margin: 0;
-  color: #26382e;
+  color: var(--ink);
   font-size: clamp(25px, 3vw, 31px);
   letter-spacing: -0.03em;
 }
 
 .page-heading p {
   margin: 7px 0 0;
-  color: #818b84;
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -2884,7 +2883,7 @@ a:focus-visible {
 }
 
 .project-info span {
-  color: #828d84;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -2908,7 +2907,7 @@ a:focus-visible {
 }
 
 .budget-history-row span {
-  color: #828d84;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -2942,7 +2941,7 @@ a:focus-visible {
 }
 
 .setting-row > div:first-child span {
-  color: #879189;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -3748,8 +3747,8 @@ a:focus-visible {
   gap: 20px;
   overflow: hidden;
   padding: 25px;
-  border: 1px solid #dfe9df;
-  border-radius: 17px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background:
     radial-gradient(circle at 85% 20%, rgb(235 217 174 / 42%), transparent 25%),
     linear-gradient(125deg, #f1f7ed, #fffaf0 75%);
@@ -4439,8 +4438,8 @@ a:focus-visible {
   }
 
   .journey-reorder button {
-    width: 34px;
-    min-height: 40px;
+    width: 44px;
+    min-height: 44px;
   }
 
   .weekly-report-toolbar {

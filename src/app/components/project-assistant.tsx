@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Bot, LoaderCircle, Pause, Play, Send, Sparkles, Square } from "lucide-react";
+import { Bot, Pause, Play, Send, Sparkles, Square } from "lucide-react";
 import { ZodError } from "zod";
 import {
   createProjectAssistantContext,
@@ -301,7 +301,7 @@ export function ProjectAssistant({ data }: { data: ProjectState }) {
           disabled={busyAction !== null}
         >
           {busyAction === "summary" ? (
-            <LoaderCircle className="project-assistant-spinner" size={18} />
+            <span className="loading-skeleton" aria-hidden="true" />
           ) : (
             <Sparkles size={18} />
           )}
@@ -440,7 +440,7 @@ export function ProjectAssistant({ data }: { data: ProjectState }) {
             disabled={!question.trim() || busyAction !== null}
           >
             {busyAction === "chat" ? (
-              <LoaderCircle className="project-assistant-spinner" size={17} />
+              <span className="loading-skeleton" aria-hidden="true" />
             ) : (
               <Send size={17} />
             )}
