@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "SVAR — घर बनाने का पूरा हिसाब",
   description:
-    "परिवार के घर निर्माण का खर्चा, भुगतान, मजदूर, सामान और काम का हिसाब।",
+    "परिवार के घर निर्माण की लागत, भुगतान, मजदूर, सामान और काम का हिसाब।",
   applicationName: "SVAR",
   manifest: "/manifest.webmanifest",
   icons: {

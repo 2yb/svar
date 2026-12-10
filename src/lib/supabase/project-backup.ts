@@ -46,6 +46,8 @@ function stateForBackup(state: ProjectState): ProjectBackupSnapshotV2["state"] {
     budgetHistory: state.budgetHistory,
     expenses: state.expenses,
     payments: state.payments,
+    contractorLabour: state.contractorLabour,
+    contractorEntries: state.contractorEntries,
     workersToday: state.workersToday,
     materials: state.materials.map(({ id, name, quantity, unit, date }) => ({
       id,

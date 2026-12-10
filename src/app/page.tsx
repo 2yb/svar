@@ -41,6 +41,7 @@ import {
 } from "@/lib/construction-journey";
 import {
   Category,
+  ContractorEntry,
   Expense,
   Material,
   Payment,
@@ -49,6 +50,7 @@ import {
   WorkUpdate,
   createInitialProjectState,
 } from "@/lib/project-state";
+import { CONTRACTOR_NAME, latestContractorAdvance } from "@/lib/contractor-ledger";
 import {
   ConstructionJourney,
   WeeklyConstructionReport,
@@ -63,6 +65,7 @@ import {
   FinancialReportsModule,
   PlacesModule,
 } from "@/app/components/family-modules";
+import { ProjectAssistant } from "@/app/components/project-assistant";
 import {
   FamilyContact,
   FamilyDocument,
@@ -75,6 +78,7 @@ type SavedPhoto = { title: string; data: string };
 type ModalAction =
   | "expense"
   | "payment"
+  | "contractor"
   | "attendance"
   | "material"
   | "update"
@@ -116,7 +120,8 @@ const formatMoney = (value: number, language: Language) =>
   new Intl.NumberFormat(language === "hi" ? "hi-IN" : "en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value);
 
 const todayValue = () => {
@@ -227,6 +232,7 @@ export default function HomePage() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<MainTab>("home");
   const [todayLabel, setTodayLabel] = useState("");
+  const [today, setToday] = useState("");
   const [modal, setModal] = useState<ModalAction>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<SavedPhoto | null>(null);
   const [toast, setToast] = useState("");
@@ -301,6 +307,7 @@ export default function HomePage() {
         console.error("Could not load saved SVAR records.", error);
         setToast(translations[savedLanguage].savedRecordsLoadError);
       } finally {
+        setToday(todayValue());
         setTodayLabel(formatToday(savedLanguage));
         setReady(true);
       }
@@ -338,7 +345,11 @@ export default function HomePage() {
         });
       }
     }
-    return () => window.clearTimeout(timer);
+    const dateTimer = window.setInterval(() => setToday(todayValue()), 60_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(dateTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -368,9 +379,6 @@ export default function HomePage() {
     () => data.payments.reduce((total, item) => total + item.amount, 0),
     [data.payments],
   );
-  const outstanding = Math.max(totalSpent - totalPaid, 0);
-  const advance = Math.max(totalPaid - totalSpent, 0);
-
   const openAction = (action: ModalAction) => {
     setFormError("");
     setModal(action);
@@ -382,6 +390,10 @@ export default function HomePage() {
     const values = new FormData(event.currentTarget);
     const amount = Number(values.get("amount"));
     const title = String(values.get("title") ?? "").trim();
+    const payerChoice = String(values.get("payerChoice") ?? "");
+    const payer = (payerChoice === "__other__"
+      ? String(values.get("payerOther") ?? "")
+      : payerChoice).trim();
 
     if (modal === "expense") {
       if (!title) return setFormError(t("titleRequired"));
@@ -405,6 +417,7 @@ export default function HomePage() {
       if (!title) return setFormError(t("titleRequired"));
       if (!Number.isFinite(amount) || amount <= 0)
         return setFormError(t("amountRequired"));
+      if (!payer || payer.length > 200) return setFormError(t("payerRequired"));
       const record: Payment = {
         id: crypto.randomUUID(),
         person: title,
@@ -412,12 +425,72 @@ export default function HomePage() {
         method: String(values.get("method") ?? "cash"),
         date: String(values.get("date") || todayValue()),
         description: String(values.get("description") ?? "").trim(),
+        payer,
+        advance: false,
+        contractorLedger: false,
       };
       setData((current) => ({
         ...current,
         payments: [record, ...current.payments],
       }));
       setToast(t("paymentSaved"));
+    } else if (modal === "contractor") {
+      const advanceText = String(values.get("advanceAmount") ?? "").trim();
+      const paidText = String(values.get("amount") ?? "").trim();
+      const workText = String(values.get("workAmount") ?? "").trim();
+      const countText = String(values.get("labourCount") ?? "").trim();
+      const advanceAmount = Number(advanceText);
+      const paidAmount = paidText ? Number(paidText) : 0;
+      const workAmount = workText ? Number(workText) : null;
+      const labourCount = countText ? Number(countText) : null;
+      if (!advanceText || !Number.isFinite(advanceAmount) || advanceAmount < 0 ||
+        !Number.isFinite(paidAmount) || paidAmount < 0 ||
+        (workAmount !== null && (!Number.isFinite(workAmount) || workAmount < 0))) {
+        return setFormError(t("contractorMoneyError"));
+      }
+      if (labourCount !== null && (!Number.isSafeInteger(labourCount) || labourCount < 0)) {
+        return setFormError(t("workersCountError"));
+      }
+      const date = String(values.get("date") ?? "");
+      const parsedDate = new Date(`${date}T00:00:00Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== date || date > todayValue()) {
+        return setFormError(t("contractorDateError"));
+      }
+      const paymentId = paidAmount > 0 ? crypto.randomUUID() : null;
+      if (payerChoice && !paymentId) return setFormError(t("payerNeedsPayment"));
+      if (paymentId && ((payerChoice === "__other__" && !payer) || payer.length > 200)) {
+        return setFormError(t("payerRequired"));
+      }
+      const description = String(values.get("description") ?? "").trim();
+      const entry: ContractorEntry = {
+        id: crypto.randomUUID(),
+        person: CONTRACTOR_NAME,
+        date,
+        createdAt: new Date().toISOString(),
+        advance: advanceAmount,
+        labourCount,
+        workAmount,
+        description,
+        paymentId,
+      };
+      const payment: Payment | null = paymentId ? {
+        id: paymentId,
+        person: CONTRACTOR_NAME,
+        date,
+        amount: paidAmount,
+        method: String(values.get("method") ?? "cash"),
+        payer,
+        description,
+        advance: false,
+        contractorLedger: false,
+      } : null;
+      setData((current) => ({
+        ...current,
+        contractorEntries: [entry, ...current.contractorEntries],
+        payments: payment ? [payment, ...current.payments] : current.payments,
+      }));
+      setToast(t("contractorSaved"));
     } else if (modal === "attendance") {
       const count = Number(values.get("count"));
       if (!Number.isInteger(count) || count < 0)
@@ -673,6 +746,7 @@ export default function HomePage() {
             <HomeDashboard
               t={t}
               todayLabel={todayLabel}
+              today={today}
               data={data}
               onAction={openAction}
               onPhotoClick={setSelectedPhoto}
@@ -685,8 +759,7 @@ export default function HomePage() {
               data={data}
               totalSpent={totalSpent}
               totalPaid={totalPaid}
-              outstanding={outstanding}
-              advance={advance}
+              today={today}
               onAction={openAction}
             />
           )}
@@ -751,6 +824,7 @@ export default function HomePage() {
           busy={formBusy}
           error={formError}
           onSubmit={modal === "photo" ? savePhoto : addRecord}
+          onAction={openAction}
           onClose={() => {
             setModal(null);
             setFormError("");
@@ -802,12 +876,14 @@ function PageHeading({
 function HomeDashboard({
   t,
   todayLabel,
+  today,
   data,
   onAction,
   onPhotoClick,
 }: {
   t: Translate;
   todayLabel: string;
+  today: string;
   data: ProjectState;
   onAction: (action: ModalAction) => void;
   onPhotoClick: (photo: SavedPhoto) => void;
@@ -864,6 +940,7 @@ function HomeDashboard({
 
   return (
     <>
+      <ContractorAdvances data={data} t={t} today={today} onAction={onAction} />
       <section className="home-hero">
         <div className="hero-copy">
           <div className="hero-date">
@@ -939,6 +1016,8 @@ function HomeDashboard({
           ))}
         </div>
       </section>
+
+      <ProjectAssistant data={data} />
 
       <section className="home-highlights">
         <div className="section-heading">
@@ -1102,14 +1181,54 @@ function EmptyState({
   );
 }
 
+function ContractorAdvances({
+  data,
+  t,
+  today,
+  onAction,
+}: {
+  data: ProjectState;
+  t: Translate;
+  today: string;
+  onAction: (action: ModalAction) => void;
+}) {
+  const advance = latestContractorAdvance(data.contractorEntries, today);
+  const hasOlderRecords = data.contractorLabour.length > 0 ||
+    data.payments.some((payment) => payment.advance || payment.contractorLedger);
+  return (
+    <section className="panel contractor-advance-card">
+      <div className="section-heading">
+        <h2>{t("contractorAdvanceTitle")}</h2>
+        <button type="button" className="outline-button" onClick={() => onAction("contractor")}>
+          <Plus size={16} /> {t("contractorPayment")}
+        </button>
+      </div>
+      {!advance ? (
+        <p>{t("contractorNoAdvance")}</p>
+      ) : (
+        <div className="contractor-advance-row">
+          <div>
+            <strong>{t("contractorDisplayName")}</strong>
+            <span>{t("contractorRecordedOn")}: {advance.date}</span>
+          </div>
+          <strong className="contractor-advance-amount">{formatMoney(advance.advance, data.language)}</strong>
+          <button type="button" className="outline-button" onClick={() => onAction("contractor")}>
+            {t("contractorUpdateAdvance")}
+          </button>
+        </div>
+      )}
+      {hasOlderRecords && <p className="field-hint">{t("contractorOldHint")}</p>}
+    </section>
+  );
+}
+
 function ExpensesPage({
   t,
   language,
   data,
   totalSpent,
   totalPaid,
-  outstanding,
-  advance,
+  today,
   onAction,
 }: {
   t: Translate;
@@ -1117,11 +1236,13 @@ function ExpensesPage({
   data: ProjectState;
   totalSpent: number;
   totalPaid: number;
-  outstanding: number;
-  advance: number;
+  today: string;
   onAction: (action: ModalAction) => void;
 }) {
   const [view, setView] = useState<"expenses" | "payments">("expenses");
+  const contractorEntries = [...data.contractorEntries].sort((a, b) =>
+    b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  );
   return (
     <>
       <PageHeading
@@ -1141,12 +1262,49 @@ function ExpensesPage({
       <div className="ledger-summary-grid">
         <MiniMetric label={t("amountSpentLabel")} value={formatMoney(totalSpent, language)} />
         <MiniMetric label={t("amountPaidLabel")} value={formatMoney(totalPaid, language)} />
-        <MiniMetric
-          label={outstanding > 0 ? t("outstanding") : t("advance")}
-          value={formatMoney(outstanding || advance, language)}
-          warning={outstanding > 0}
-        />
       </div>
+      <p className="field-hint">{t("expensePaymentHint")}</p>
+      <ContractorAdvances data={data} t={t} today={today} onAction={onAction} />
+      {(contractorEntries.length > 0 || data.contractorLabour.length > 0) && (
+        <section className="panel contractor-history">
+          {contractorEntries.length > 0 && (
+            <>
+              <h2>{t("contractorEntryHistory")}</h2>
+              <div className="record-list">
+                {contractorEntries.map((entry) => {
+                  const payment = data.payments.find((item) => item.id === entry.paymentId);
+                  return (
+                    <div className="contractor-history-entry" key={entry.id}>
+                      <strong>{t("contractorDisplayName")} · {entry.date}</strong>
+                      {entry.person !== CONTRACTOR_NAME && <span>{t("contractorPreviouslyNamed")}: {entry.person}</span>}
+                      {payment && <span>{t("contractorAmountGiven")}: {formatMoney(payment.amount, language)}</span>}
+                      {entry.labourCount !== null && <span>{t("labourCount")}: {entry.labourCount}</span>}
+                      {entry.workAmount !== null && <span>{t("contractorWorkAmountHistory")}: {formatMoney(entry.workAmount, language)}</span>}
+                      {entry.description && <span>{entry.description}</span>}
+                      <span>{t("contractorAdvanceTitle")}: {formatMoney(entry.advance, language)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {data.contractorLabour.length > 0 && (
+            <>
+              <h2>{t("contractorPreviousWork")}</h2>
+              <div className="record-list">
+                {data.contractorLabour.map((entry) => (
+                  <div className="contractor-history-entry" key={entry.id}>
+                    <strong>{t("contractorDisplayName")} · {entry.date}</strong>
+                    {entry.person !== CONTRACTOR_NAME && <span>{t("contractorPreviouslyNamed")}: {entry.person}</span>}
+                    <span>{entry.description}</span>
+                    <span>{t("labourCount")}: {entry.count} · {formatMoney(entry.amount, language)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
       <div className="segmented-control">
         <button
           className={view === "expenses" ? "selected" : ""}
@@ -1189,8 +1347,14 @@ function ExpensesPage({
               <div className="record-row" key={payment.id}>
                 <span className="record-icon payment"><Banknote size={19} /></span>
                 <div className="record-copy">
-                  <strong>{payment.person}</strong>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
+                    <strong>{payment.person}</strong>
+                    {payment.advance && (
+                      <span className="advance-badge">{t("legacyAdvanceLabel")}</span>
+                    )}
+                  </div>
                   <span>{t(payment.method as TranslationKey)} · {payment.date}</span>
+                  {payment.payer && <span>{t("payer")}: {payment.payer}</span>}
                   {payment.description && (
                     <p className="payment-description">{payment.description}</p>
                   )}
@@ -1208,10 +1372,6 @@ function ExpensesPage({
             buttonText={t("givePayment")}
           />
         )}
-      </div>
-      <div className="helper-note">
-        <CircleHelp size={18} />
-        <span>{t("expensePaymentHint")}</span>
       </div>
     </>
   );
@@ -1651,6 +1811,30 @@ function MorePage({
   );
 }
 
+function PayerField({ t, required }: { t: Translate; required: boolean }) {
+  const [choice, setChoice] = useState("");
+  return (
+    <>
+      <label className="field">
+        <span>{required ? t("payer") : t("payerOptional")}</span>
+        <select name="payerChoice" value={choice} onChange={(event) => setChoice(event.target.value)} required={required}>
+          <option value="">{t("payerSelect")}</option>
+          <option value="Ak">{t("payerAk")}</option>
+          <option value="Varun">{t("payerVarun")}</option>
+          <option value="Shivam">{t("payerShivam")}</option>
+          <option value="__other__">{t("other")}</option>
+        </select>
+      </label>
+      {choice === "__other__" && (
+        <label className="field">
+          <span>{t("payerOtherName")}</span>
+          <input name="payerOther" type="text" maxLength={200} required />
+        </label>
+      )}
+    </>
+  );
+}
+
 function ActionModal({
   action,
   t,
@@ -1658,6 +1842,7 @@ function ActionModal({
   busy,
   error,
   onSubmit,
+  onAction,
   onClose,
 }: {
   action: Exclude<ModalAction, null>;
@@ -1666,11 +1851,14 @@ function ActionModal({
   busy: boolean;
   error: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onAction: (action: ModalAction) => void;
   onClose: () => void;
 }) {
+  const [contractorPaid, setContractorPaid] = useState("");
   const titleByAction: Record<Exclude<ModalAction, null>, TranslationKey> = {
     expense: "addExpense",
     payment: "givePayment",
+    contractor: "contractorPayment",
     attendance: "laborArrived",
     material: "materialArrived",
     update: "addWorkUpdate",
@@ -1685,10 +1873,10 @@ function ActionModal({
       <input name={name} type="text" placeholder={placeholder} required />
     </label>
   );
-  const dateField = () => (
+  const dateField = (limitToToday = false) => (
     <label className="field">
       <span>{t("date")}</span>
-      <input name="date" type="date" defaultValue={todayValue()} />
+      <input name="date" type="date" defaultValue={todayValue()} max={limitToToday ? todayValue() : undefined} required />
     </label>
   );
   const amountField = (initial?: number) => (
@@ -1699,7 +1887,7 @@ function ActionModal({
         <input
           name="amount"
           type="number"
-          min="1"
+          min="0.01"
           step="0.01"
           defaultValue={initial ?? ""}
           placeholder="0"
@@ -1709,7 +1897,6 @@ function ActionModal({
       </div>
     </label>
   );
-
   return (
     <div className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
@@ -1719,7 +1906,7 @@ function ActionModal({
           <div>
             <span className="modal-icon">
               {action === "expense" ? <ReceiptText size={21} /> :
-                action === "payment" ? <Banknote size={21} /> :
+                action === "payment" || action === "contractor" ? <Banknote size={21} /> :
                   action === "attendance" ? <HardHat size={21} /> :
                     action === "material" ? <Package size={21} /> :
                       action === "photo" ? <Camera size={21} /> :
@@ -1732,6 +1919,7 @@ function ActionModal({
         <form className="modal-form" onSubmit={onSubmit}>
           {action === "expense" && (
             <>
+              <p className="field-hint">{t("expenseEntryHint")}</p>
               {titleField(t("title"), "title", t("cement"))}
               {amountField()}
               <label className="field">
@@ -1746,11 +1934,20 @@ function ActionModal({
           )}
           {action === "payment" && (
             <>
-              {titleField(t("person"), "title", t("contractor"))}
+              <p className="field-hint">{t("paymentEntryHint")}</p>
+              <p className="field-hint">{t("contractorGoToForm")}</p>
+              <button type="button" className="outline-button" onClick={() => onAction("contractor")}>
+                {t("contractorPayment")}
+              </button>
+              <label className="field">
+                <span>{t("paidTo")}</span>
+                <input name="title" type="text" required />
+              </label>
+              <PayerField t={t} required />
               {amountField()}
               <label className="field">
                 <span>{t("recordDescription")}</span>
-                <textarea name="description" rows={3} />
+                <textarea name="description" rows={2} />
               </label>
               <label className="field">
                 <span>{t("paymentMethod")}</span>
@@ -1761,6 +1958,46 @@ function ActionModal({
                 </select>
               </label>
               {dateField()}
+            </>
+          )}
+          {action === "contractor" && (
+            <>
+              <p className="field-hint">{t("contractorFixedName")}</p>
+              <label className="field">
+                <span>{t("contractorPaidNow")}</span>
+                <input name="amount" type="number" min="0" step="0.01" value={contractorPaid} onChange={(event) => setContractorPaid(event.target.value)} placeholder={t("enterMoney")} inputMode="decimal" />
+              </label>
+              <PayerField t={t} required={false} />
+              <p className="field-hint">{t("payerContractorHint")}</p>
+              {Number(contractorPaid) > 0 && (
+                <label className="field">
+                  <span>{t("paymentMethod")}</span>
+                  <select name="method" defaultValue="upi">
+                    {(["cash", "upi", "bank", "cheque", "other"] as const).map((method) => (
+                      <option key={method} value={method}>{t(method)}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="field">
+                <span>{t("contractorLabourOptional")}</span>
+                <input name="labourCount" type="number" min="0" step="1" placeholder={t("enterLabourCount")} inputMode="numeric" />
+              </label>
+              <label className="field">
+                <span>{t("contractorWorkAmount")}</span>
+                <input name="workAmount" type="number" min="0" step="0.01" placeholder={t("enterMoney")} inputMode="decimal" />
+              </label>
+              <label className="field">
+                <span>{t("contractorWorkNote")}</span>
+                <input name="description" type="text" placeholder={t("enterWorkNote")} />
+              </label>
+              <label className="field">
+                <span>{t("contractorAdvanceNow")}</span>
+                <input name="advanceAmount" type="number" min="0" step="0.01" placeholder={t("enterMoney")} inputMode="decimal" required />
+              </label>
+              <p className="field-hint">{t("contractorAdvanceHint")}</p>
+              {dateField(true)}
+              <p className="field-hint">{t("contractorRecordHint")}</p>
             </>
           )}
           {action === "attendance" && (

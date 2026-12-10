@@ -1,11 +1,11 @@
 # SVAR
 
 SVAR is a Hindi-first, mobile-friendly family construction ledger for recording
-house expenses, payments, daily labour, materials, progress updates, photos and
+house costs, payments, daily labour, materials, progress updates, photos and
 places.
 
 > **Repository description:** Hindi-first construction management with a shared
-> password for expenses, payments, materials, progress and photos.
+> password for costs, payments, materials, progress and photos.
 
 ## Full-stack architecture
 
@@ -18,9 +18,11 @@ flowchart TD
     UI <--> API[Password-protected Next.js API]
     API --> DB[(Private Supabase PostgreSQL)]
     API --> Storage[(Private Supabase Storage)]
-    UI --> Route[Legacy server route<br/>construction guide]
-    Route -->|User-scoped, RLS-protected reads| DB
-    Route -->|Server-side API request| Groq[Groq LLM API]
+    UI --> GuideRoute[Legacy server route<br/>construction guide]
+    GuideRoute -->|User-scoped, RLS-protected reads| DB
+    GuideRoute -->|Server-side API request| Groq[Groq LLM API]
+    UI --> AssistantRoute[Protected project assistant<br/>summary and chat]
+    AssistantRoute -->|On-demand requests| Groq[Groq API]
     UI --> Maps[OpenStreetMap / Nominatim<br/>place search]
 ```
 
@@ -46,11 +48,12 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
   G+1.
 - No construction budget is prefilled. Add or revise one in **बाकी → सेटिंग्स**;
   each change requires a reason and is kept in the budget history.
-- The home screen intentionally shows no budget, spending, or payment totals.
+- The home screen shows the manually entered money with each contractor, but no
+  budget, spending, or payment totals.
 - The wordmark and its accessible text fallback read **SVAR**.
 - The home screen uses a warm family-home illustration with softly animated
   windows, door, clouds and bubbles; reduced-motion preferences are respected.
-- Expenses, payments, labour count, materials, progress notes, photos, contacts,
+- Costs, payments, labour count, materials, progress notes, photos, contacts,
   places and project settings sync across devices through authenticated server
   routes using the same Supabase project. A sync indicator appears in the top bar.
 - The home screen does not show a personal family roster or family photo.
@@ -58,15 +61,18 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
   OpenStreetMap or save an address and map pin.
 - **कागजात** keeps a local IndexedDB copy of PDFs, images and Office files
   (up to 20 MB per file) and syncs those files to private shared storage.
-- **पूरा हिसाब** filters expenses and payments by date and exports CSV or a
+- **पूरा हिसाब** filters costs and payments by date and exports CSV or a
   printable report. It shows each total separately; it does not calculate an
   amount due from the difference.
 - **काम → हमारा घर** contains a 12-stage construction journey. Progress is left
   blank until stage/activity weights and meaningful work records are entered;
   reported and verified progress are distinguished.
 - A weekly report is generated from the records entered in the last seven days
-  and can be printed or saved as PDF. Expense/payment differences are not shown
+  and can be printed or saved as PDF. Cost/payment differences are not shown
   as a verified amount due.
+- The home screen has an on-demand Groq project summary and text chat. Hindi
+  speech playback uses an installed Hindi voice on the device. Daily WhatsApp
+  delivery is not implemented.
 - The app has an installable PWA manifest and caches static assets only. Protected
   pages are not cached for offline use.
 
@@ -85,7 +91,28 @@ the shared-password ledger. Keep independent backups of important records.
 Contacts, map search, document storage and financial reports are implemented.
 The map uses OpenStreetMap/Nominatim search only after a person submits a
 search; place queries are sent to that provider.
-Payment-to-expense allocations and payment reversals are not implemented yet.
+Payment-to-cost allocations and payment reversals are not implemented yet.
+
+### Contractor money and labour
+
+A cost records the price of work or materials; a payment records money given to
+someone. Their overall totals do not establish an amount due. In payment
+forms, choose Ak, Varun, Shivam or another person under **Paid by**.
+Use **ArunJi payment / update** to enter the total money currently with ArunJi.
+Optionally enter money given now, the number of
+labourers, the amount to pay for work and a work note. Money given is recorded
+as a payment; the amount for work is a note, not an automatic cost.
+The payer is optional and applies only when money is given.
+
+The home screen shows the most recently dated contractor update for ArunJi,
+including updates previously saved under another name. Those names remain
+visible in the history. Calculate and enter the total money left with ArunJi
+after paying labour; the app does not calculate it. Updates can be recorded
+without a new payment.
+Earlier payments and labour records remain available but are not used to
+guess the current amount. A regular payment does not update ArunJi's amount;
+use **ArunJi payment / update** instead. Labour days are not calculated or
+recorded.
 
 ## Supabase and Groq setup
 
@@ -121,6 +148,20 @@ are sent to Groq for the requested response. The guide is advisory only and
 cannot edit records. The shared ledger stores a versioned snapshot in
 `shared_project_state`; attachments are stored in the private
 `svar-shared-files` bucket. The sync client polls the protected API for updates.
+
+## Groq project assistant
+
+The home assistant uses the server-only `GROQ_KEY` and optional `GROQ_MODEL`
+described above. It sends the current app snapshot to Groq only when a family
+member asks for an update or submits a chat question. This includes project,
+work, finance, materials, people/roles/notes, and photo or document metadata.
+Direct phone and WhatsApp fields, addresses, photo bytes, family-photo bytes,
+and document file contents are excluded. SVAR does not persist assistant
+responses or chat history. Hindi speech playback uses the device's installed
+Hindi voice through the browser; Groq's TTS does not support Hindi, so speech
+is not generated by Groq and no audio is sent to Groq. Check Groq's current data
+terms before sending personal project information. The assistant is advisory
+and does not change project records.
 
 The interface uses the central Hindi/English dictionary in
 [`src/lib/translations.ts`](./src/lib/translations.ts).

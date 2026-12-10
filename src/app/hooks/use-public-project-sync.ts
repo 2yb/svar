@@ -272,13 +272,9 @@ export function usePublicProjectSync({
         .finally(() => {
           savingRef.current = false;
           if (!active) return;
-          if (
-            saveRequestedRef.current ||
-            (baselineRef.current &&
-              !isSameState(dataRef.current, baselineRef.current))
-          ) {
+          if (saveRequestedRef.current) {
             saveRequestedRef.current = false;
-            window.setTimeout(runSave, 0);
+            window.setTimeout(runSave, 450);
           }
         });
     };
@@ -338,7 +334,7 @@ export function usePublicProjectSync({
       if (initializedRef.current && !savingRef.current) {
         void refreshFromServer();
       }
-    }, 5_000);
+    }, 30_000);
 
     void initialize()
       .then(async () => {

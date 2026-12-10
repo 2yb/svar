@@ -44,6 +44,30 @@ const paymentSchema = z.object({
   method: z.string(),
   date: z.string(),
   description: z.string().default(""),
+  payer: z.string().max(200).default(""),
+  advance: z.boolean().default(false),
+  contractorLedger: z.boolean().default(false),
+});
+
+const contractorLabourSchema = z.object({
+  id: z.string(),
+  person: z.string().min(1),
+  count: z.number().int().positive(),
+  amount: z.number().finite().positive(),
+  date: z.string(),
+  description: z.string(),
+});
+
+const contractorEntrySchema = z.object({
+  id: z.string(),
+  person: z.string().min(1),
+  date: z.string(),
+  createdAt: z.string(),
+  advance: z.number().finite().nonnegative(),
+  labourCount: z.number().int().nonnegative().nullable(),
+  workAmount: z.number().finite().nonnegative().nullable(),
+  description: z.string(),
+  paymentId: z.string().nullable(),
 });
 
 const workUpdateSchema = z.object({
@@ -199,6 +223,8 @@ export const projectStateSchema = z.object({
   budgetHistory: z.array(budgetChangeSchema),
   expenses: z.array(expenseSchema),
   payments: z.array(paymentSchema),
+  contractorLabour: z.array(contractorLabourSchema).default(() => []),
+  contractorEntries: z.array(contractorEntrySchema).default(() => []),
   workersToday: nullableNumberSchema,
   materials: z.array(materialSchema),
   updates: z.array(workUpdateSchema),
@@ -216,6 +242,8 @@ export const projectStateSchema = z.object({
 export type ProjectState = z.infer<typeof projectStateSchema>;
 export type Expense = z.infer<typeof expenseSchema>;
 export type Payment = z.infer<typeof paymentSchema>;
+export type ContractorLabour = z.infer<typeof contractorLabourSchema>;
+export type ContractorEntry = z.infer<typeof contractorEntrySchema>;
 export type WorkUpdate = z.infer<typeof workUpdateSchema>;
 export type Material = z.infer<typeof materialSchema>;
 export type BudgetChange = z.infer<typeof budgetChangeSchema>;
@@ -287,6 +315,8 @@ export function createInitialProjectState(): ProjectState {
     budgetHistory: [],
     expenses: [],
     payments: [],
+    contractorLabour: [],
+    contractorEntries: [],
     workersToday: null,
     materials: [],
     updates: [],
