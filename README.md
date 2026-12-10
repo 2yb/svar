@@ -133,8 +133,9 @@ recorded.
    the app accesses them through protected server routes.
 5. Set `GROQ_KEY` on the server only. Never prefix it with `NEXT_PUBLIC_`.
    `GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`.
-6. Restart the Next.js development server. Each device enters the shared PIN
-   once; the session lasts 30 days. Use the lock button to end it.
+6. Restart the Next.js development server. Each device must re-enter the shared
+   PIN every 24 hours. Use the lock button to end the session sooner. Existing
+   sessions from before this change require the PIN again.
 
 The publishable key may remain configured for legacy Supabase components, but
 shared-state and file sync use server routes. For Groq, provide server-only

@@ -1,5 +1,5 @@
 const SESSION_COOKIE_NAME = "svar_access";
-const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 30;
+const SESSION_LIFETIME_SECONDS = 60 * 60 * 24;
 const encoder = new TextEncoder();
 
 type AuthConfiguration = {
@@ -111,7 +111,7 @@ export async function createAppAccessToken(): Promise<string> {
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    encoder.encode(`v1:${expiresAt}`),
+    encoder.encode(`v2:${expiresAt}`),
   );
   return `${expiresAt}.${bytesToHex(new Uint8Array(signature))}`;
 }
@@ -141,7 +141,7 @@ export async function isValidAppAccessToken(
     ["sign"],
   );
   const expectedSignature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, encoder.encode(`v1:${expiresAt}`)),
+    await crypto.subtle.sign("HMAC", key, encoder.encode(`v2:${expiresAt}`)),
   );
   return equalBytes(expectedSignature, signatureBytes);
 }
