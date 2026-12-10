@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { ProjectState } from "@/lib/project-state";
 
+export function prepareHindiSpeech(text: string): string {
+  return text.replace(/\bSVAR\b/gi, "स्वर");
+}
+
 const sourceId = z.string().min(1).max(100);
 const sourceLabel = z.string().min(1).max(300);
 const sourceDate = z.string().max(40).nullable();

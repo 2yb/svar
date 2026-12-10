@@ -6,6 +6,7 @@ import { ZodError } from "zod";
 import {
   createProjectAssistantContext,
   getProjectAssistantSources,
+  prepareHindiSpeech,
   projectAssistantChatSchema,
   projectAssistantSummarySchema,
   type ProjectAssistantSummary,
@@ -189,7 +190,7 @@ export function ProjectAssistant({ data }: { data: ProjectState }) {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(summary.spokenSummary);
+    const utterance = new SpeechSynthesisUtterance(prepareHindiSpeech(summary.spokenSummary));
     utterance.voice = hindiVoice;
     utterance.lang = hindiVoice.lang || "hi-IN";
     utterance.rate = 0.92;
