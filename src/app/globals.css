@@ -405,6 +405,22 @@ a:focus-visible {
   animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
+.screen-loading {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  color: var(--line);
+}
+
+.screen-loading .loading-skeleton {
+  width: 100%;
+  height: 44px;
+}
+
+.screen-loading .loading-skeleton:first-child {
+  width: 45%;
+}
+
 @keyframes skeleton-pulse {
   from { opacity: 0.3; }
   to { opacity: 0.8; }

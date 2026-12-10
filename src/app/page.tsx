@@ -56,10 +56,6 @@ import {
 } from "@/lib/project-state";
 import { CONTRACTOR_NAME, latestContractorAdvance } from "@/lib/contractor-ledger";
 import {
-  ConstructionJourney,
-  WeeklyConstructionReport,
-} from "@/app/components/construction-journey";
-import {
   PublicSyncStatus,
   usePublicProjectSync,
 } from "@/app/hooks/use-public-project-sync";
@@ -68,12 +64,6 @@ import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
 import { useScrollReveal } from "@/app/hooks/use-scroll-reveal";
 import { useColorTheme } from "@/app/hooks/use-color-theme";
 import { useDialogFocus } from "@/app/hooks/use-dialog-focus";
-import {
-  ContactsModule,
-  DocumentsModule,
-  FinancialReportsModule,
-  PlacesModule,
-} from "@/app/components/family-modules";
 import { ProjectAssistant } from "@/app/components/project-assistant";
 import AnimatedNumber from "@/app/components/animated-number";
 import {
@@ -85,6 +75,19 @@ import {
 
 type MainTab = "home" | "expenses" | "work" | "materials" | "more";
 const TabTransition = dynamic(() => import("@/app/components/tab-transition"), { ssr: false });
+const screenLoading = () => (
+  <div className="screen-loading" role="status" aria-label="Loading / लोड हो रहा है">
+    <span className="loading-skeleton" />
+    <span className="loading-skeleton" />
+    <span className="loading-skeleton" />
+  </div>
+);
+const ConstructionJourney = dynamic(() => import("@/app/components/construction-journey").then((module) => module.ConstructionJourney), { loading: screenLoading });
+const WeeklyConstructionReport = dynamic(() => import("@/app/components/construction-journey").then((module) => module.WeeklyConstructionReport), { loading: screenLoading });
+const ContactsModule = dynamic(() => import("@/app/components/family-modules").then((module) => module.ContactsModule), { loading: screenLoading });
+const DocumentsModule = dynamic(() => import("@/app/components/family-modules").then((module) => module.DocumentsModule), { loading: screenLoading });
+const FinancialReportsModule = dynamic(() => import("@/app/components/family-modules").then((module) => module.FinancialReportsModule), { loading: screenLoading });
+const PlacesModule = dynamic(() => import("@/app/components/family-modules").then((module) => module.PlacesModule), { loading: screenLoading });
 type SavedPhoto = { title: string; data: string };
 type ModalAction =
   | "expense"
