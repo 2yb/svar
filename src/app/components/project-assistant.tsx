@@ -279,7 +279,7 @@ export function ProjectAssistant({ data }: { data: ProjectState }) {
   };
 
   return (
-    <section className="project-assistant panel" aria-labelledby="project-assistant-title">
+    <section className="project-assistant panel scroll-reveal" aria-labelledby="project-assistant-title">
       <div className="section-heading project-assistant-heading">
         <div>
           <h2 id="project-assistant-title">{t("assistantTitle")}</h2>

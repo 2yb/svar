@@ -1,6 +1,7 @@
 "use client";
 
 import NextImage from "next/image";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ArrowRight,
@@ -64,6 +65,7 @@ import {
 } from "@/app/hooks/use-public-project-sync";
 import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
 import { useAnimatedBackground } from "@/app/hooks/use-animated-background";
+import { useScrollReveal } from "@/app/hooks/use-scroll-reveal";
 import {
   ContactsModule,
   DocumentsModule,
@@ -79,6 +81,7 @@ import {
 } from "@/lib/family-records";
 
 type MainTab = "home" | "expenses" | "work" | "materials" | "more";
+const TabTransition = dynamic(() => import("@/app/components/tab-transition"), { ssr: false });
 type SavedPhoto = { title: string; data: string };
 type ModalAction =
   | "expense"
@@ -236,6 +239,8 @@ export default function HomePage() {
   const [data, setData] = useState<ProjectState>(createInitialProjectState);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<MainTab>("home");
+  const [hasNavigated, setHasNavigated] = useState(false);
+  useScrollReveal(tab);
   const [todayLabel, setTodayLabel] = useState("");
   const [today, setToday] = useState("");
   const [modal, setModal] = useState<ModalAction>(null);
@@ -652,6 +657,7 @@ export default function HomePage() {
   };
 
   const changeTab = (next: MainTab) => {
+    if (next !== tab) setHasNavigated(true);
     setTab(next);
   };
 
@@ -754,9 +760,11 @@ export default function HomePage() {
               <LockKeyhole size={17} />
             </button>
           </div>
+          <div className="scroll-progress" aria-hidden="true" />
         </header>
 
         <div className="page-content">
+          {hasNavigated && <TabTransition key={tab} />}
           {tab === "home" && (
             <HomeDashboard
               t={t}
@@ -1032,7 +1040,7 @@ function HomeDashboard({
         </div>
       </section>
 
-      <section className="actions-section">
+      <section className="actions-section scroll-reveal">
         <div className="section-heading">
           <div>
             <h2>{t("todayTasks")}</h2>
@@ -1057,7 +1065,7 @@ function HomeDashboard({
 
       <ProjectAssistant data={data} />
 
-      <section className="home-highlights">
+      <section className="home-highlights scroll-reveal">
         <div className="section-heading">
           <div>
             <h2>{t("projectHighlights")}</h2>
@@ -1096,7 +1104,7 @@ function HomeDashboard({
         </div>
       </section>
 
-      <section className="home-story-grid">
+      <section className="home-story-grid scroll-reveal">
         <div className="card panel home-updates-panel">
           <div className="panel-heading">
             <div>

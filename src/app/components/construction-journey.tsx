@@ -448,7 +448,7 @@ export function ConstructionJourney({
           const progress = getStageProgress(stage);
           const stageStatus = getStageStatus(stage);
           return (
-            <article className="journey-stage-card" key={stage.id}>
+            <article className="journey-stage-card scroll-reveal" key={stage.id}>
               <button
                 className="journey-stage-open"
                 onClick={() => setSelectedId(stage.id)}

@@ -821,6 +821,73 @@ a:focus-visible {
   padding: 36px clamp(25px, 4vw, 58px) 60px;
 }
 
+.tab-transition {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: var(--page);
+  pointer-events: none;
+}
+
+.scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal {
+    transition: opacity var(--motion-slow) var(--ease-standard), transform var(--motion-slow) var(--ease-standard);
+  }
+
+  .scroll-reveal.reveal-pending:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 20%) {
+    .scroll-reveal:not(:focus-within) {
+      animation: section-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 20%;
+    }
+
+    .house-art {
+      animation: hero-parallax linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: block;
+      height: 2px;
+      background: var(--green);
+      transform-origin: left;
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes section-reveal {
+  from { opacity: 0.6; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hero-parallax {
+  from { transform: translateY(10px); }
+  to { transform: translateY(-10px); }
+}
+
+@keyframes scroll-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 .home-hero {
   position: relative;
   display: grid;
@@ -3790,6 +3857,14 @@ a:focus-visible {
   margin-top: 7px;
 }
 
+.journey-list-heading {
+  position: sticky;
+  z-index: 2;
+  top: 76px;
+  padding: 10px 0;
+  background: var(--page);
+}
+
 .journey-list-heading h2,
 .journey-activity-heading h2 {
   margin: 0;
@@ -4310,6 +4385,10 @@ a:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .journey-list-heading {
+    top: calc(63px + env(safe-area-inset-top));
+  }
+
   .cloud-backup-actions {
     display: grid;
     grid-template-columns: 1fr;
