@@ -682,6 +682,7 @@ export default function HomePage() {
             <button
               className={`btn btn-ghost side-nav-item ${tab === item.id ? "active" : ""}`}
               key={item.id}
+              aria-current={tab === item.id ? "page" : undefined}
               onClick={() => changeTab(item.id)}
             >
               {item.icon}
@@ -808,6 +809,7 @@ export default function HomePage() {
           <button
             key={item.id}
             className={`btn btn-ghost ${tab === item.id ? "active" : ""}`}
+            aria-current={tab === item.id ? "page" : undefined}
             onClick={() => changeTab(item.id)}
           >
             {item.icon}

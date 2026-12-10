@@ -91,11 +91,14 @@
 html {
   min-height: 100%;
   background: var(--page);
+  overflow-x: clip;
+  overscroll-behavior-y: none;
 }
 
 body {
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse at 92% 6%, rgb(238 217 183 / 20%) 0, transparent 26%),
     var(--page);
@@ -135,8 +138,7 @@ a:focus-visible {
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100dvh;
   place-items: center;
   overflow-x: clip;
   padding: 24px 16px;
@@ -427,7 +429,7 @@ a:focus-visible {
 .app-shell {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .ambient-wallpaper {
@@ -679,21 +681,21 @@ a:focus-visible {
 }
 
 .main-panel {
-  min-height: 100vh;
+  min-height: 100dvh;
   margin-left: 255px;
 }
 
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: var(--z-header);
   display: flex;
   height: 76px;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(25px, 4vw, 58px);
-  border-bottom: 1px solid #e9ede8;
-  background: rgb(250 244 233 / 93%);
+  border-bottom: 1px solid var(--line);
+  background: rgb(248 246 240 / 94%);
   backdrop-filter: blur(12px);
 }
 
@@ -771,7 +773,7 @@ a:focus-visible {
 
 .language-toggle {
   display: flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 7px;
   padding: 0 11px;
@@ -3205,13 +3207,14 @@ a:focus-visible {
   }
 
   .main-panel {
-    min-height: 100vh;
+    min-height: 100dvh;
     margin-left: 0;
   }
 
   .topbar {
-    height: 63px;
-    padding: 0 18px;
+    min-height: calc(63px + env(safe-area-inset-top));
+    height: auto;
+    padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
   }
 
   .mobile-brand {
@@ -3245,7 +3248,7 @@ a:focus-visible {
   }
 
   .page-content {
-    padding: 20px 17px 102px;
+    padding: 20px max(17px, env(safe-area-inset-right)) calc(102px + env(safe-area-inset-bottom)) max(17px, env(safe-area-inset-left));
   }
 
   .home-hero {
@@ -3524,16 +3527,17 @@ a:focus-visible {
 
   .mobile-nav {
     position: fixed;
-    z-index: 5;
+    z-index: var(--z-navigation);
     right: 0;
     bottom: 0;
     left: 0;
     display: grid;
     height: calc(67px + env(safe-area-inset-bottom));
     grid-template-columns: repeat(5, 1fr);
-    padding: 5px 5px env(safe-area-inset-bottom);
-    border-top: 1px solid #e7ebe6;
-    background: rgb(255 255 255 / 97%);
+    padding: 5px max(5px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(5px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
+    background: rgb(255 255 255 / 96%);
+    backdrop-filter: blur(12px);
     box-shadow: 0 -7px 22px rgb(30 43 34 / 4%);
   }
 
@@ -3547,7 +3551,7 @@ a:focus-visible {
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: #89928b;
+    color: var(--muted);
     cursor: pointer;
     font-size: 10px;
   }

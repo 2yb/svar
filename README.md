@@ -73,8 +73,8 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
 - The home screen has an on-demand Groq project summary and text chat. Hindi
   speech playback uses an installed Hindi voice on the device. Daily WhatsApp
   delivery is not implemented.
-- The app has an installable PWA manifest and caches static assets only. Protected
-  pages are not cached for offline use.
+- The app has an installable PWA manifest and caches static assets and a generic
+  offline screen. Protected pages and project data are not cached for offline use.
 
 ## Current scope
 
