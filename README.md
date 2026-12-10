@@ -75,6 +75,9 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm run lint`,
   delivery is not implemented.
 - The app has an installable PWA manifest and caches static assets and a generic
   offline screen. Protected pages and project data are not cached for offline use.
+- On the first visit, tap to enter and optionally play the ambient loop. The
+  sound button and Settings can mute it; the choice is stored on the device.
+  Browsers may require another interaction before sound resumes on a later visit.
 
 ## Current scope
 

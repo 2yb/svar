@@ -426,6 +426,84 @@ a:focus-visible {
   }
 }
 
+.intro-screen {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background:
+    linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px),
+    #182c26;
+  background-size: 32px 32px;
+  color: #f8f6f0;
+}
+
+.intro-content {
+  width: min(100%, 390px);
+}
+
+.intro-content .brand-mark {
+  width: 130px;
+}
+
+.intro-content .brand-letters {
+  fill: #f8f6f0;
+}
+
+.intro-eyebrow {
+  margin: 8px 0 42px;
+  color: #b6c8bd;
+}
+
+.intro-content h1 {
+  margin: 0 0 32px;
+  font-size: var(--text-display);
+  line-height: 1.25;
+}
+
+.intro-enter {
+  width: 100%;
+  min-height: 56px;
+  border-color: #f8f6f0;
+  background: #f8f6f0;
+  color: #182c26;
+}
+
+.intro-enter:hover {
+  background: #e8f0ea;
+}
+
+.intro-sound {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  margin: 14px auto 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #f8f6f0;
+  cursor: pointer;
+}
+
+.sound-error {
+  position: fixed;
+  z-index: 51;
+  right: 12px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  left: 12px;
+  padding: 12px;
+  border: 1px solid #b94a43;
+  border-radius: var(--radius-md);
+  background: #fff0ef;
+  color: #7e2925;
+  font-size: 14px;
+}
+
 .app-shell {
   position: relative;
   isolation: isolate;
@@ -729,9 +807,10 @@ a:focus-visible {
   gap: 14px;
 }
 
-.app-lock-button {
-  width: 40px;
-  min-height: 40px;
+.app-lock-button,
+.app-sound-button {
+  width: 44px;
+  min-height: 44px;
   padding: 0;
 }
 
@@ -3227,7 +3306,7 @@ a:focus-visible {
   }
 
   .mobile-brand .brand-mark {
-    width: 108px;
+    width: 78px;
   }
 
   .topbar-title {
@@ -3235,11 +3314,11 @@ a:focus-visible {
   }
 
   .topbar-actions {
-    gap: 9px;
+    gap: 4px;
   }
 
   .shared-sync-status {
-    max-width: 150px;
+    max-width: 86px;
     overflow: hidden;
     padding-right: 8px;
     padding-left: 8px;

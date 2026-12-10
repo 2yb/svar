@@ -25,6 +25,8 @@ import {
   Sparkles,
   Sun,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -32,6 +34,7 @@ import {
   ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Language, TranslationKey, translations } from "@/lib/translations";
@@ -59,6 +62,7 @@ import {
   PublicSyncStatus,
   usePublicProjectSync,
 } from "@/app/hooks/use-public-project-sync";
+import { useAmbientAudio } from "@/app/hooks/use-ambient-audio";
 import {
   ContactsModule,
   DocumentsModule,
@@ -238,6 +242,12 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
+  const audio = useAmbientAudio();
+  const introEnterRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (audio.ready && audio.showIntro) introEnterRef.current?.focus();
+  }, [audio.ready, audio.showIntro]);
 
   const language = data.language;
   const t = (key: TranslationKey) => translations[language][key];
@@ -663,7 +673,7 @@ export default function HomePage() {
         <span className="ambient-speck speck-two" />
         <span className="ambient-speck speck-three" />
       </div>
-      <aside className="sidebar">
+      <aside className="sidebar" inert={audio.showIntro}>
         <div className="brand-wrap">
           <BrandMark />
           <span className="brand-tagline">{t("tagline")}</span>
@@ -699,7 +709,7 @@ export default function HomePage() {
         </div>
       </aside>
 
-      <section className="main-panel">
+      <section className="main-panel" inert={audio.showIntro}>
         <header className="topbar">
           <button
             className="mobile-brand"
@@ -730,6 +740,15 @@ export default function HomePage() {
             >
               {language === "hi" ? t("hindi") : t("english")}
               <ChevronDown size={15} />
+            </button>
+            <button
+              className="btn btn-ghost app-sound-button"
+              onClick={audio.toggle}
+              aria-label={t(audio.muted ? "unmuteSound" : "muteSound")}
+              aria-pressed={!audio.muted}
+              title={t(audio.muted ? "unmuteSound" : "muteSound")}
+            >
+              {audio.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
             </button>
             <button
               className="btn btn-ghost app-lock-button"
@@ -799,12 +818,14 @@ export default function HomePage() {
                 setData((current) => ({ ...current, documents }))
               }
               publicSyncStatus={publicSyncStatus}
+              soundMuted={audio.muted}
+              onToggleSound={audio.toggle}
             />
           )}
         </div>
       </section>
 
-      <nav className="mobile-nav" aria-label={t("menu")}>
+      <nav className="mobile-nav" aria-label={t("menu")} inert={audio.showIntro}>
         {tabItems.map((item) => (
           <button
             key={item.id}
@@ -844,6 +865,23 @@ export default function HomePage() {
         <div className="toast" role="status">
           <Check size={18} />
           {toast}
+        </div>
+      )}
+      {audio.error && <div className="sound-error" role="status">{t("soundError")}</div>}
+      {audio.showIntro && (
+        <div className="intro-screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+          <div className="intro-content">
+            <BrandMark />
+            <p className="intro-eyebrow">{t("tagline")}</p>
+            <h1 id="intro-title">{t("introDescription")}</h1>
+            <button ref={introEnterRef} className="primary-button intro-enter" disabled={!audio.ready} onClick={audio.enter}>
+              {t("tapToEnter")} <ArrowRight size={19} />
+            </button>
+            <button className="intro-sound" disabled={!audio.ready} onClick={audio.toggle}>
+              {audio.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+              {t(audio.muted ? "soundOff" : "soundOn")}
+            </button>
+          </div>
         </div>
       )}
     </main>
@@ -1655,6 +1693,8 @@ function MorePage({
   onChangePlaces,
   onChangeDocuments,
   publicSyncStatus,
+  soundMuted,
+  onToggleSound,
 }: {
   t: Translate;
   language: Language;
@@ -1665,6 +1705,8 @@ function MorePage({
   onChangePlaces: (places: SavedPlace[]) => void;
   onChangeDocuments: (documents: FamilyDocument[]) => void;
   publicSyncStatus: PublicSyncStatus;
+  soundMuted: boolean;
+  onToggleSound: () => void;
 }) {
   const [section, setSection] = useState<
     "settings" | "contacts" | "map" | "documents" | "reports"
@@ -1758,6 +1800,12 @@ function MorePage({
             <button className={language === "hi" ? "chosen" : ""} onClick={() => onChangeLanguage("hi")}>{t("hindi")}</button>
             <button className={language === "en" ? "chosen" : ""} onClick={() => onChangeLanguage("en")}>{t("english")}</button>
           </div>
+        </div>
+        <div className="setting-row">
+          <div><strong>{t("soundSetting")}</strong><span>{t(soundMuted ? "soundOff" : "soundOn")}</span></div>
+          <button className="outline-button" onClick={onToggleSound} aria-pressed={!soundMuted}>
+            {t(soundMuted ? "unmuteSound" : "muteSound")}
+          </button>
         </div>
         <div className="setting-row">
           <div><strong>{t("budget")}</strong><span>{data.budget === null ? t("budgetNotSet") : formatMoney(data.budget, language)}</span></div>
